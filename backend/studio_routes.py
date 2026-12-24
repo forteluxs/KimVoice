@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 import soundfile as sf
 
+from .http_limits import uploaded_bytes
 from . import audio
 from .analysis_audio import reference_stats
 from .domain import Key, Project, uid
@@ -12,10 +13,7 @@ from .mastering import Master
 
 
 def decode(file, path, seconds, minimum):
-    limit = 64*1024*1024
-    data = file.file.read(limit+1)
-    if len(data)>limit:
-        raise HTTPException(413,"Maximum 64 MiB")
+    data = uploaded_bytes(file)
     try:
         audio.reference(data,0,seconds+1,path,minimum=minimum)
     except ValueError as exc:

@@ -1,5 +1,7 @@
 # KimVoice Studio
 
+[Instalasi dari clone baru](docs/INSTALL.md) · [Audit engineering P0–P5](docs/ENGINEERING_AUDIT.md)
+
 [Panduan P4 dan P5 untuk narasi natural, pemeriksaan suara dan studio multitrack](docs/P4-P5.md)
 
 [Panduan P3 untuk API, KimvidGen, batch, SDK, MCP, webhook, dashboard dan mesin suara](docs/P3.md)

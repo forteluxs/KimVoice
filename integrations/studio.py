@@ -11,6 +11,7 @@ from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field
 
 from backend.providers import local_url
+from backend.http_limits import BODY_LIMIT
 
 HERE=Path(__file__).resolve().parent
 ID=r"[0-9a-f]{32}"
@@ -55,7 +56,7 @@ def align(spec, result, job):
 
 
 def create(video,voice,key,folder):
-    app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+    app=FastAPI(max_body_size=BODY_LIMIT,docs_url=None,redoc_url=None,openapi_url=None)
     video,voice=local_url(video),local_url(voice)+"/api/v1"
     folder.mkdir(exist_ok=True,parents=True,mode=0o700)
     auth={"Authorization":"Bearer "+key}

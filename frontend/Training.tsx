@@ -69,7 +69,7 @@ export function Training({voices,t,name,submit}:{voices:Voice[],t:Translate,name
     </div>
     <details><summary>{t('Parameter LoRA','LoRA settings')}</summary>
       <label>Rank<select name="rank" defaultValue="4">{[2,4,8,16].map(n=><option key={n}>{n}</option>)}</select></label>
-      <label>Learning rate<input required type="number" name="lr" min=".000001" max=".001" step="any" defaultValue=".0001"/></label>
+      <label>{t('Laju belajar','Learning rate')}<input required type="number" name="lr" min=".000001" max=".001" step="any" defaultValue=".0001"/></label>
       <label>Seed<input required type="number" name="seed" min="0" max="2147483647" defaultValue="42"/></label>
     </details>
     <p>{t('Setiap sampel perlu minimal satu langkah. Model dasar tetap utuh.','Allow at least one step per sample. Base weights are preserved.')}</p>

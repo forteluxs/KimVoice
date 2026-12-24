@@ -56,6 +56,7 @@ export function Developer({lib,t,listen}:Props){
     try{
       if(remove){
         await api('developer/'+kind+'/'+value,undefined,'DELETE')
+        if(kind==='keys'){setToken('');show(false);setTicket(undefined)}
       }else if(kind==='keys'){
         const key=await api<{token:string}>('developer/keys',{name:value})
         setToken(key.token);show(true)
@@ -72,15 +73,15 @@ export function Developer({lib,t,listen}:Props){
       [t('Waktu render','Render time'),seconds(stats?.processing_ms??0)]
     ].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
     <div className="devcols"><section>
-      <h2>API playground</h2>
-      <label>Bearer token<input autoComplete="off" type={created?'text':'password'} value={token}
+      <h2>{t('Uji API','API playground')}</h2>
+      <label>{t('Token akses','Bearer token')}<input autoComplete="off" type={created?'text':'password'} value={token}
         onChange={e=>{show(false);setToken(e.target.value.trim())}}/></label>
       {created&&<div className="row"><small className="grow">{t('Salin sekarang. Kunci ini hanya ditampilkan sekali.','Copy now. This key is shown once.')}</small>
         <button onClick={async()=>{await navigator.clipboard.writeText(token);show(false)}}>{t('Salin','Copy')}</button></div>}
       <div className="pair">
-        <label>Model<select value={model} onChange={e=>setModel(e.target.value)}><option value="omnivoice">OmniVoice</option><option value="laras">Laras · local</option></select></label>
+        <label>Model<select value={model} onChange={e=>setModel(e.target.value)}><option value="omnivoice">OmniVoice</option>{lib.providers?.includes('laras')&&<option value="laras">Laras · {t('lokal','local')}</option>}</select></label>
         <label>{t('Suara','Voice')}<select value={model==='laras'?'':voice} disabled={model==='laras'} onChange={e=>setVoice(e.target.value)}>
-          <option value="">Default</option>{lib.voices.filter(v=>!v.archived).map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
+          <option value="">{t('Bawaan','Default')}</option>{lib.voices.filter(v=>!v.archived).map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
       </div>
       <label>{t('Gaya narasi','Narration style')}<select value={style} onChange={e=>setStyle(e.target.value)}>
         {Object.entries(narrations).map(([id,[a,b]])=><option key={id} value={id}>{t(a,b)}</option>)}</select></label>
@@ -109,7 +110,7 @@ export function Developer({lib,t,listen}:Props){
       </form>
       {stats?.hooks.map(h=><div className="row" key={h.id}><code className="grow">{h.url}</code>
         <button onClick={()=>void manage('hooks',h.id,true)}>{t('Matikan','Disable')}</button></div>)}
-      {stats?.deliveries.slice(0,5).map((d,i)=><small key={i}>{clock(d.at)} · {d.job_id.slice(0,8)} · HTTP {d.status||'offline'} · {d.attempts}×</small>)}
+      {stats?.deliveries.slice(0,5).map((d,i)=><small key={i}>{clock(d.at)} · {d.job_id.slice(0,8)} · HTTP {d.status||t('luring','offline')} · {d.attempts}×</small>)}
     </section></div></div>
     <section><h2>{t('Permintaan terbaru','Recent requests')}</h2>
       {!stats?.requests.length&&<small>{t('Belum ada permintaan v1.','No v1 requests yet.')}</small>}

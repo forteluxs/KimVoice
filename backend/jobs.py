@@ -3,9 +3,16 @@ from datetime import datetime, timezone
 from threading import Event, RLock, Thread
 import logging
 from time import monotonic
+from typing import Protocol
 
-from .service import Repository
 from .domain import uid
+
+
+class JobStore(Protocol):
+    def get(self, kind, key) -> dict: ...
+    def put(self, kind, key, body, revision=None) -> int: ...
+    def job_summaries(self) -> list[dict]: ...
+    def queued_ids(self, limit=-1) -> list[str]: ...
 
 
 class Cancelled(Exception):
@@ -13,7 +20,7 @@ class Cancelled(Exception):
 
 
 class Queue:
-    def __init__(self, repo: Repository, execute, on_terminal=None):
+    def __init__(self, repo: JobStore, execute, on_terminal=None):
         self.on_terminal = on_terminal
         self.repo, self.execute = repo, execute
         self.lock, self.wake, self.stop = RLock(), Event(), Event()
@@ -21,9 +28,9 @@ class Queue:
         self.version = 0
 
     def start(self):
-        for job in self.repo.items("job"):
+        for job in self.repo.job_summaries():
             if job["state"] in ("running","stopping"):
-                self.interrupt(job)
+                self.interrupt(self.repo.get("job",job["id"]))
         self.thread.start()
 
     def interrupt(self, job):
@@ -55,6 +62,10 @@ class Queue:
     def update(self, key, **changes):
         with self.lock:
             job = self.repo.get("job",key)
+            # A render may finish encoding after its last cancellation checkpoint.
+            if (job["kind"]=="render" and job["state"]=="stopping"
+                    and changes.get("state") in ("done","failed")):
+                changes = {"state":"cancelled"}
             revision = job.pop("revision")
             del job["id"]
             self.repo.put("job",key,job|changes,revision)
@@ -78,10 +89,9 @@ class Queue:
         with self.lock:
             if self.stop.is_set():
                 return None
-            for job in reversed(self.repo.items("job")):
-                if job["state"]=="queued":
-                    self.update(job["id"],state="running")
-                    return job
+            for key in self.repo.queued_ids(limit=1):
+                self.update(key,state="running")
+                return self.repo.get("job",key)
             self.wake.clear()
 
     def run(self):

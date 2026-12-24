@@ -20,7 +20,10 @@ def configure():
 
 def checkpoint():
     cache = configure()/"hub/models--k2-fsa--OmniVoice"
-    model = cache/"snapshots"/(cache/"refs/main").read_text().strip()
+    revision = cache/"refs/main"
+    if not revision.is_file():
+        raise FileNotFoundError(f"Set KIMVOICE_MODELS to an existing model cache or follow docs/INSTALL.md ({revision})")
+    model = cache/"snapshots"/revision.read_text().strip()
     if not (model/"model.safetensors").is_file():
         raise FileNotFoundError(f"Missing checkpoint {model}")
     return model

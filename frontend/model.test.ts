@@ -1,3 +1,4 @@
+import cases from "./segmentation.json"
 import {expect,it} from 'vitest'
 import {scene,split,fromVideo,toVideo,type Render} from './model'
 it('keeps punctuation and speaker, leaves decimal numbers intact',()=>{
@@ -33,4 +34,10 @@ it('does not silently discard a handwritten pronunciation',()=>{
 it('splits narration cues and preserves the original punctuation',()=>{
   const parts=split(scene('Dengar: ada harapan—selalu… Benarkah? Ya!'),false)
   expect(parts.map(x=>x.text)).toEqual(['Dengar:', 'ada harapan—', 'selalu…','Benarkah?', 'Ya!'])
+})
+
+it('shares sentence boundaries with the v1 speech endpoint',()=>{
+  for(const [text,expected] of cases){
+    expect(split(scene(text as string),false).map(s=>s.text)).toEqual(expected)
+  }
 })

@@ -10,12 +10,16 @@ from time import monotonic
 import httpx
 import psutil
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi import Depends
 from pydantic import Field, field_validator
 
 from .domain import Key, Name, Record, uid
 from .providers import local_url
+
+
+bearer = HTTPBearer(auto_error=False)
 
 
 def now():
@@ -30,8 +34,8 @@ class Hook(Record):
     url: str = Field(max_length=500)
 
     @field_validator("url")
-    @classmethod
-    def local(cls, url):
+    @staticmethod
+    def local(url):
         return local_url(url)
 
 
@@ -50,11 +54,13 @@ class Developer:
         self.proc.cpu_percent()
 
     async def authorize(self, request: Request, auth: HTTPAuthorizationCredentials | None =
-                        Depends(HTTPBearer(auto_error=False))):
+                        Depends(bearer)):
+        if getattr(request.state,"client",None):
+            return
         if not auth:
             raise HTTPException(401,"Bearer key required")
         token = digest(auth.credentials)
-        for key in self.db.items("client"):
+        for key in await asyncio.to_thread(self.db.items,"client"):
             if key["active"] and secrets.compare_digest(token,key["digest"]):
                 self.last_seen[key["id"]] = now()
                 request.state.client = key["name"]
@@ -63,8 +69,16 @@ class Developer:
 
     async def monitor(self, request, call_next):
         start = monotonic()
-        response = await call_next(request)
-        if request.url.path.startswith("/api/v1/"):
+        public = request.url.path.startswith("/api/v1/")
+        try:
+            # FastAPI normally parses multipart bodies before route dependencies.
+            if public:
+                await self.authorize(request,await bearer(request))
+        except HTTPException as error:
+            response = JSONResponse({"detail":error.detail},error.status_code)
+        else:
+            response = await call_next(request)
+        if public:
             route = request.scope.get("route")
             self.audit.appendleft(dict(at=now(),method=request.method,path=getattr(route,"path","?"),
                 client=getattr(request.state,"client","–"),status=response.status_code,
@@ -139,10 +153,8 @@ class Developer:
             keys = [dict(id=x["id"],name=x["name"],last=self.last_seen.get(x["id"]))
                     for x in db.items("client") if x["active"]]
             hooks = [x for x in db.items("hook") if x["active"]]
-            jobs = await asyncio.to_thread(db.items,"job")
-            finished = [j for j in jobs if j["state"]=="done" and j["kind"]=="render"]
+            renders, duration, elapsed = await asyncio.to_thread(db.render_totals)
             return dict(keys=keys,hooks=hooks,requests=list(self.audit),deliveries=list(self.delivery),
                         cpu=self.proc.cpu_percent(),ram=round(self.proc.memory_info().rss/1048576),
-                        audio_ms=sum(j["result"]["duration"] for j in finished),
-                        processing_ms=sum(j.get("elapsed_ms",0) for j in finished), renders=len(finished))
+                        audio_ms=duration,processing_ms=elapsed,renders=renders)
         return api

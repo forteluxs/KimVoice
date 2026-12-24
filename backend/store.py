@@ -41,6 +41,40 @@ class SQLite:
             return [self.unpack(row) for row in db.execute(
                 "SELECT id,revision,body FROM docs WHERE kind=? ORDER BY rowid DESC",(kind,))]
 
+    def queued_ids(self, limit=-1):
+        with self.connect() as db:
+            return [row[0] for row in db.execute("""
+                SELECT id FROM docs WHERE kind='job' AND json_extract(body,'$.state')='queued'
+                ORDER BY rowid LIMIT ?""",(limit,))]
+
+    def job_summaries(self):
+        with self.connect() as db:
+            return [self.unpack(row) for row in db.execute("""
+                SELECT id,revision,json_remove(body,'$.payload','$.result')
+                FROM docs WHERE kind='job' ORDER BY rowid DESC""")]
+
+    def render_totals(self):
+        with self.connect() as db:
+            return db.execute("""
+                SELECT count(*),coalesce(sum(json_extract(body,'$.result.duration')),0),
+                       coalesce(sum(json_extract(body,'$.elapsed_ms')),0)
+                FROM docs WHERE kind='job' AND json_extract(body,'$.kind')='render'
+                      AND json_extract(body,'$.state')='done'""").fetchone()
+
+    def render_history(self, provider, quality):
+        with self.connect() as db:
+            return db.execute("""
+                SELECT json_extract(body,'$.elapsed_ms'),json_array_length(body,'$.result.timeline')
+                FROM docs WHERE kind='job' AND json_extract(body,'$.kind')='render'
+                AND json_extract(body,'$.state')='done'
+                AND json_extract(body,'$.elapsed_ms')>0
+                AND json_extract(body,'$.payload.mix_source') IS NULL
+                AND json_extract(body,'$.payload.master_source') IS NULL
+                AND coalesce(json_extract(body,'$.payload.project.quality'),'off')=?
+                AND coalesce(json_extract(body,'$.payload.project.provider'),'omnivoice')=?
+                AND json_array_length(body,'$.result.timeline')>0
+                ORDER BY rowid DESC LIMIT 20""",(quality,provider)).fetchall()
+
     def put(self, kind, key, body, revision=None):
         data = json.dumps(body,ensure_ascii=False)
         with self.connect() as db:

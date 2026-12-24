@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
+from .http_limits import uploaded_bytes
 from . import audio, studio_routes
 from .developer import Developer
 from .public import public_routes
@@ -145,10 +146,7 @@ def install(app, root, engine, version, providers=None):
             raise HTTPException(422,"Name required")
         voice = Voice(name=name,transcript=transcript.strip())
         key = uid()
-        limit = 64*1024*1024
-        data = file.file.read(limit+1)
-        if len(data)>limit:
-            raise HTTPException(413,"Maximum 64 MiB")
+        data = uploaded_bytes(file)
         try:
             audio.reference(data,start,duration,root/f"{key}.wav")
         except ValueError as e:
@@ -227,8 +225,7 @@ def install(app, root, engine, version, providers=None):
             while not closing.is_set():
                 current = queue.version
                 if current != seen:
-                    rows = [{k:v for k,v in job.items() if k not in ("payload","result")}
-                            for job in await asyncio.to_thread(db.items,"job")]
+                    rows = await asyncio.to_thread(db.job_summaries)
                     yield "data: "+json.dumps(rows)+"\n\n"
                     seen = current
                 try:

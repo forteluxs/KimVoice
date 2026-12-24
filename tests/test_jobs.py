@@ -89,3 +89,40 @@ class Jobs(unittest.TestCase):
         self.addCleanup(queue.close)
         self.assertEqual([j["state"] for j in self.repo.items("job")],
                          ["cancelled","failed","failed","failed"])
+
+    def test_cancel_after_last_tick(self):
+        entered, release = Event(), Event()
+        def execute(kind,key,payload,tick):
+            tick(1,1)
+            entered.set()
+            release.wait(3)
+            return {"ok":True}
+        queue = Queue(self.repo,execute)
+        events = []
+        queue.on_terminal = events.append
+        queue.start()
+        self.addCleanup(queue.close)
+        self.addCleanup(release.set)
+        key = queue.submit("render","Late",{})
+        self.assertTrue(entered.wait(2))
+        queue.cancel(key)
+        release.set()
+        self.assertNotIn("result",self.wait(key,"cancelled"))
+        queue.close()
+        self.assertEqual([event["status"] for event in events],["cancelled"])
+
+    def test_summary_privacy_and_old_history(self):
+        queue = Queue(self.repo,None)
+        keys = [queue.submit("render",str(i),{"project":{"scenes":[{"text":"private"}]}}) for i in range(3)]
+        queue.update(keys[0],state="done",elapsed_ms=400,result={"duration":1300,"timeline":[{},{}]})
+        self.assertEqual(self.repo.queued_ids(),keys[1:])
+        self.assertEqual(self.repo.queued_ids(1),keys[1:2])
+        self.assertEqual(self.repo.render_totals(),(1,1300,400))
+        self.assertEqual(self.repo.render_history("omnivoice","off"),[(400,2)])
+        self.assertEqual(self.repo.render_history("omnivoice","asr"),[])
+        self.assertEqual(self.repo.render_history("laras","off"),[])
+        summaries=self.repo.job_summaries()
+        self.assertEqual([row["id"] for row in summaries],keys[::-1])
+        for row in summaries:
+            self.assertNotIn("payload",row)
+            self.assertNotIn("result",row)

@@ -1,14 +1,12 @@
 """Optional loopback bridge to the KimvidGen HTTP API."""
-from urllib.parse import urlsplit
+from .providers import local_url
 import httpx
 from fastapi import APIRouter, HTTPException
 from .domain import Key
 
 
 def bridge(url, transport=None):
-    parsed = urlsplit(url)
-    if parsed.scheme != "http" or parsed.hostname not in {"localhost","127.0.0.1","::1"}:
-        raise ValueError("KIMVIDGEN_URL requires an HTTP loopback address")
+    url = local_url(url, require_port=False)
     router = APIRouter(prefix="/voice/api/v1/video")
 
     async def relay(path="", body=None):

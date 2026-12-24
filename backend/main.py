@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 import uvicorn
 
 from .api import install
+from . import http_limits
 from .config import ROOT, checkpoint, directory
 from .engine import OmniEngine
 from .video import bridge
@@ -13,7 +14,7 @@ from .providers import Laras
 
 
 def create_app(storage, engine, version, web=ROOT/"frontend/dist", video_url=None, providers=None):
-    app = FastAPI(title="KimVoice", version="1.0", docs_url="/docs", redoc_url=None)
+    app = FastAPI(max_body_size=http_limits.BODY_LIMIT, title="KimVoice", version="1.0", docs_url="/docs", redoc_url=None)
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):

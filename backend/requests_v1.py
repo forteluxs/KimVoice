@@ -2,19 +2,21 @@
 import re
 from typing import Literal
 from pydantic import Field, model_validator
-from .domain import Name, Project, Record, Scene, Text
+from .domain import Name, Project, Record, Scene
 from .narration import Narration
 
 
 def sentences(text):
     for line in text.splitlines():
+        if not line.strip():
+            continue
         current = []
-        for word in line.split():
+        for word in re.split(r"\s+|(?<=—)(?=\S)",line.strip()):
             current.append(word)
             tail = word.rstrip('”"’\')»]')
             if re.fullmatch(r"(?:dr|prof|mr|mrs|ms|ust|qs|no|jl|drs|sdr|h|hj|[a-z]|(?:[a-z]\.)+[a-z])\.",tail,re.I):
                 continue
-            if tail.endswith((".", "?", "!", "…", ":", ";", "—")):
+            if tail.endswith((".", "?", "!", "…", ":", ";")) or (tail.endswith("—") and current!=["—"]):
                 yield " ".join(current)
                 current = []
         if current:

@@ -35,3 +35,6 @@ dist/
 *.pt
 *.safetensors
 *.onnx
+
+sdk/python/build/
+.ruff_cache/

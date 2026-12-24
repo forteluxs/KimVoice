@@ -42,7 +42,7 @@ def public_routes(dev,db,queue,production,reference,media):
     def ticket(item):
         position = None
         if item["state"]=="queued":
-            ids = [j["id"] for j in reversed(db.items("job")) if j["state"]=="queued"]
+            ids = db.queued_ids()
             position = ids.index(item["id"])+1 if item["id"] in ids else None
         return Ticket(job_id=item["id"],status=item["state"],queue_position=position)
 
@@ -97,13 +97,9 @@ def public_routes(dev,db,queue,production,reference,media):
         if item["kind"]=="render" and item["state"] in ("queued","running") and not item["payload"].get("master_source"):
             project = item["payload"]["project"]
             count = 1 if item["payload"].get("only") is not None else len(project["scenes"])
-            history = [j for j in db.items("job") if j["kind"]=="render" and j["state"]=="done"
-                       and j.get("elapsed_ms") and not j["payload"].get("mix_source")
-                       and not j["payload"].get("master_source")
-                       and j["payload"]["project"].get("quality","off")==project.get("quality","off")
-                       and j["payload"]["project"].get("provider","omnivoice")==project.get("provider","omnivoice")][:20]
+            history = db.render_history(project.get("provider","omnivoice"),project.get("quality","off"))
             if history:
-                rate = sum(j["elapsed_ms"] for j in history)/sum(len(j["result"]["timeline"]) for j in history)
+                rate = sum(ms for ms,_ in history)/sum(n for _,n in history)
                 info["estimated_render_ms"] = round(rate*max(0,count-item["progress"]))
         if item["state"]=="done":
             if item["kind"]=="render":

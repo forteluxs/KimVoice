@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {readPresets,type Preset} from './presets'
 import {Natural} from './Natural'
 import {Reading} from './Reading'
 import {Dictionary} from './Dictionary'
@@ -10,7 +11,7 @@ type Props = {hasLaras:boolean,submit:(request:Promise<string>)=>void,refreshKey
 export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,save,busy}:Props){
   const [current,select]=useState(0)
   const [commas,setCommas]=useState(false)
-  const [presets,setPresets]=useState<Record<string,Pick<Project,'narration'|'curious_questions'|'contextual'|'language'|'dictionary'|'pauses'|'steps'|'enhance'>>>(()=>JSON.parse(localStorage.getItem('kimvoice.presets.v1')||'{}'))
+  const [presets,setPresets]=useState<Record<string,Preset>>(()=>readPresets(localStorage.getItem('kimvoice.presets.v1')))
   const [speaker,setSpeaker]=useState('')
   const index=Math.min(current,p.scenes.length-1)
   const s=p.scenes[index]
@@ -107,9 +108,10 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
         <button onClick={()=>{
           const name=window.prompt(t('Nama preset','Preset name'))?.trim()
           if(!name)return
-          const {narration,curious_questions,contextual,language,steps,enhance,pauses,dictionary}=p
-          const next={...presets,[name]:{narration,curious_questions,contextual,language,steps,enhance,pauses,dictionary}}
-          localStorage.setItem('kimvoice.presets.v1',JSON.stringify(next));setPresets(next)
+          const {narration,curious_questions,contextual,natural,language,steps,enhance,pauses,dictionary}=p
+          const next={...presets,[name]:{narration,curious_questions,contextual,natural,language,steps,enhance,pauses,dictionary}}
+          try{localStorage.setItem('kimvoice.presets.v1',JSON.stringify(next));setPresets(next)}
+          catch{window.alert(t('Gagal menyimpan preset. Periksa ruang penyimpanan browser.','Could not save preset. Check browser storage.'))}
         }}>＋ {t('Simpan preset','Save preset')}</button>
       </details>
       <hr/>

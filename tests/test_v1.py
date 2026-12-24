@@ -136,3 +136,39 @@ class Public(LocalAPI):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://localhost") as client:
             response = await client.get("/voice/api/v1/video/projects")
         self.assertEqual(response.status_code,503)
+
+    async def test_upload_boundaries(self):
+        consumed = False
+        async def must_not_read():
+            nonlocal consumed
+            consumed = True
+            yield b"untrusted"
+        response = await self.client.post("/api/v1/voices/clone",content=must_not_read(),
+            headers={"content-type":"multipart/form-data; boundary=test"})
+        self.assertEqual(response.status_code,401)
+        self.assertFalse(consumed)
+
+        async def chunks():
+            yield b"--test\r\n"
+            yield b"a"*100
+        with patch("backend.http_limits.BODY_LIMIT",32):
+            app = create_app(self.path,self.engine,"base")
+            limited = await self.enterAsyncContext(httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app),base_url="http://localhost"))
+            for route in ("reference","analyze","assets"):
+                for body in (b"x"*64,chunks()):
+                    res=await limited.post("/voice/api/"+route,content=body,
+                        headers={**self.admin,"content-type":"multipart/form-data; boundary=test"})
+                    self.assertEqual(res.status_code,413,res.text)
+        with patch("backend.http_limits.FILE_LIMIT",16):
+            res=await self.client.post("/api/v1/voices/clone",headers=self.auth,data={"name":"Check"},
+                files={"file":("test.wav",b"x"*17)})
+            self.assertEqual(res.status_code,413,res.text)
+        self.assertEqual(list(self.path.glob("*.wav")),[])
+
+    def test_sentence_boundaries_match_editor(self):
+        import json
+        from backend.requests_v1 import sentences
+        fixtures = Path(__file__).resolve().parents[1]/"frontend"/"segmentation.json"
+        for text, expected in json.loads(fixtures.read_text()):
+            self.assertEqual(list(sentences(text)),expected)

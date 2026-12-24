@@ -11,10 +11,10 @@ import soundfile as sf
 from .audio import RATE, ffmpeg
 
 
-def local_url(value):
+def local_url(value, *, require_port=True):
     url = urlsplit(value)
     if (url.scheme != "http" or url.hostname not in {"localhost","127.0.0.1","::1"}
-            or url.username is not None or url.query or url.fragment or not url.port
+            or url.username is not None or url.query or url.fragment or (require_port and not url.port) or url.port==0
             or any(c in value for c in ("\\","\n","\r","\t"))):
         raise ValueError("Use http://127.0.0.1:PORT/path")
     return value.rstrip("/")
