@@ -1,0 +1,104 @@
+"""Persistent FIFO. A single owner accesses the CPU model at a time."""
+from datetime import datetime, timezone
+from threading import Event, RLock, Thread
+import logging
+from time import monotonic
+
+from .service import Repository
+from .domain import uid
+
+
+class Cancelled(Exception):
+    pass
+
+
+class Queue:
+    def __init__(self, repo: Repository, execute, on_terminal=None):
+        self.on_terminal = on_terminal
+        self.repo, self.execute = repo, execute
+        self.lock, self.wake, self.stop = RLock(), Event(), Event()
+        self.thread = Thread(target=self.run,daemon=True)
+        self.version = 0
+
+    def start(self):
+        for job in self.repo.items("job"):
+            if job["state"] in ("running","stopping"):
+                self.interrupt(job)
+        self.thread.start()
+
+    def interrupt(self, job):
+        # Only ordinary renders are replayable from cached clips.
+        if job["state"] == "stopping":
+            self.update(job["id"], state="cancelled")
+        elif job["kind"] == "render" and not job["payload"].get("force"):
+            self.update(job["id"], state="queued", progress=0)
+        else:
+            self.update(job["id"], state="failed", error="Terhenti, coba lagi / Interrupted, retry")
+
+    def request_stop(self):
+        self.stop.set()
+        self.wake.set()
+
+    def close(self):
+        self.request_stop()
+        self.thread.join()
+
+    def submit(self, kind, title, payload, key=None):
+        key = key or uid()
+        with self.lock:
+            self.repo.put("job",key,dict(kind=kind,title=title,payload=payload,
+                created=datetime.now(timezone.utc).isoformat(),state="queued",progress=0,total=1))
+            self.version += 1
+            self.wake.set()
+        return key
+
+    def update(self, key, **changes):
+        with self.lock:
+            job = self.repo.get("job",key)
+            revision = job.pop("revision")
+            del job["id"]
+            self.repo.put("job",key,job|changes,revision)
+            if self.on_terminal and changes.get("state") in ("done","failed","cancelled"):
+                self.on_terminal(dict(event_id=uid(),job_id=key,kind=job["kind"],status=changes["state"]))
+            self.version += 1
+
+    def cancel(self, key):
+        with self.lock:
+            state = self.repo.get("job",key)["state"]
+            if state in ("queued","running"):
+                self.update(key,state="cancelled" if state=="queued" else "stopping")
+
+    def tick(self, key, completed, total):
+        with self.lock:
+            if self.repo.get("job",key)["state"]=="stopping" or self.stop.is_set():
+                raise Cancelled()
+            self.update(key,progress=completed,total=total)
+
+    def next(self):
+        with self.lock:
+            if self.stop.is_set():
+                return None
+            for job in reversed(self.repo.items("job")):
+                if job["state"]=="queued":
+                    self.update(job["id"],state="running")
+                    return job
+            self.wake.clear()
+
+    def run(self):
+        while not self.stop.is_set():
+            job = self.next()
+            if not job:
+                if not self.stop.is_set():
+                    self.wake.wait()
+                continue
+            key = job["id"]
+            start = monotonic()
+            try:
+                result = self.execute(job["kind"],key,job["payload"],lambda n,t:self.tick(key,n,t))
+                self.update(key,state="done",result=result,elapsed_ms=round(1000*(monotonic()-start)))
+            except Cancelled:
+                with self.lock:
+                    self.interrupt(self.repo.get("job", key))
+            except Exception as e:
+                logging.exception("KimVoice job %s",key)
+                self.update(key,state="failed",error=f"{type(e).__name__} {e}"[:500])

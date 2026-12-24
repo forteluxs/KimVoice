@@ -1,0 +1,243 @@
+"""Local KimVoice HTTP endpoints."""
+import asyncio
+from contextlib import asynccontextmanager
+import json
+from typing import Literal
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+
+from . import audio, studio_routes
+from .developer import Developer
+from .public import public_routes
+from .domain import Alternatives, Comparison, Dataset, Key, ProfileEdit, Project, Remix, Render, Selection, Training, Voice, uid
+from .speech import defaults
+from .jobs import Queue
+from .service import Production
+from .store import Conflict, SQLite
+
+
+def install(app, root, engine, version, providers=None):
+    root.mkdir(parents=True,exist_ok=True,mode=0o700)
+    db = SQLite(root/"kimvoice.sqlite3")
+    production = Production(root,db,engine,version,providers)
+    dev = Developer(db)
+    app.middleware("http")(dev.monitor)
+    queue = Queue(db,production.execute)
+
+    closing = asyncio.Event()
+
+    def begin_shutdown():
+        closing.set()
+        queue.request_stop()
+
+    app.state.begin_shutdown = begin_shutdown
+
+    @asynccontextmanager
+    async def lifespan(_):
+        loop = asyncio.get_running_loop()
+        queue.on_terminal = lambda event: loop.call_soon_threadsafe(dev.events.put_nowait,event)
+        dispatcher = asyncio.create_task(dev.deliver())
+        queue.start()
+        try:
+            yield
+        finally:
+            begin_shutdown()
+            await asyncio.to_thread(queue.close)
+            engine.release()
+            try:
+                await asyncio.wait_for(dev.events.join(), timeout=3)
+            except asyncio.TimeoutError:
+                pass
+            dispatcher.cancel()
+            await asyncio.gather(dispatcher, return_exceptions=True)
+
+    api = APIRouter(prefix="/voice/api",lifespan=lifespan)
+
+    @app.exception_handler(Conflict)
+    async def conflict(_, e):
+        return JSONResponse({"detail":str(e)},409)
+
+    def get(kind, key):
+        try:
+            return db.get(kind,key)
+        except KeyError:
+            raise HTTPException(404,"Not found")
+
+    @api.get("/library")
+    def library():
+        return dict(voices=db.items("voice"), adapters=db.items("adapter"),
+                    projects=[dict(id=x["id"],title=x["title"],revision=x["revision"])
+                              for x in db.items("project")],
+                    providers=["omnivoice",*production.providers],model=version,loaded=engine.loaded,rate=audio.RATE)
+
+    @api.put("/voices/{key}")
+    def edit_voice(key: Key, revision: int, edit: ProfileEdit):
+        profile = get("voice",key)
+        for field in ("revision","id"):
+            del profile[field]
+        db.put("voice",key,profile | edit.model_dump(),revision)
+        return get("voice",key)
+
+    @api.get("/dictionary")
+    def dictionary(language: Literal["id", "en", "auto"]="id"):
+        return defaults(language)
+
+    @api.post("/preview")
+    def preview(spec: Selection):
+        return production.preview(spec.project,spec.only)
+
+    @api.post("/takes")
+    def takes(spec: Alternatives):
+        if spec.project.provider != "omnivoice":
+            raise HTTPException(422,"Take comparison requires OmniVoice")
+        scene = spec.project.scenes[spec.only]
+        if scene.voice:
+            get("voice",scene.voice)
+        title = f"{spec.project.title} · {spec.only+1} × {spec.count}"
+        return queue.submit("takes",title,spec.model_dump())
+
+    @api.get("/projects/{key}")
+    def read(key: Key):
+        return get("project",key)
+
+    @api.post("/projects")
+    def create(project: Project):
+        key = uid()
+        return dict(id=key,revision=db.put("project",key,project.model_dump()))
+
+    @api.put("/projects/{key}")
+    def update(key: Key, revision: int, project: Project):
+        return dict(id=key,revision=db.put("project",key,project.model_dump(),revision))
+
+    @api.post("/render")
+    def render(spec: Render):
+        try:
+            production.provider(spec.project)
+        except ValueError as error:
+            raise HTTPException(422,str(error)) from error
+        for voice in {s.voice for s in spec.project.scenes if s.voice}:
+            get("voice",voice)
+        title = spec.project.title
+        if spec.only is not None:
+            title += f" · {spec.only+1}"
+        return queue.submit("render",title,spec.model_dump())
+
+    @api.post("/jobs/{key}/mix")
+    def remix(key: Key, changes: Remix):
+        job = get("job", key)
+        if "master_source" in job["payload"]:
+            raise HTTPException(409,"Edit the source VO first")
+        try:
+            spec = changes.prepare(job)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
+        title = spec.project.title + " · Mix"
+        if spec.only is not None:
+            title += f" · {spec.only+1}"
+        return queue.submit("render", title, dict(**spec.model_dump(), mix_source=key))
+
+    @api.post("/reference")
+    def reference(name: str=Form(min_length=1,max_length=150),
+                  transcript: str=Form("",max_length=1500), start: float=Form(0,ge=0,le=3600),
+                  duration: float=Form(10,ge=1,le=20), file: UploadFile=File()):
+        if not name.strip():
+            raise HTTPException(422,"Name required")
+        voice = Voice(name=name,transcript=transcript.strip())
+        key = uid()
+        limit = 64*1024*1024
+        data = file.file.read(limit+1)
+        if len(data)>limit:
+            raise HTTPException(413,"Maximum 64 MiB")
+        try:
+            audio.reference(data,start,duration,root/f"{key}.wav")
+        except ValueError as e:
+            raise HTTPException(422,str(e)) from e
+        return queue.submit("voice",voice.name,voice.model_dump(),key)
+
+    @api.post("/design")
+    def design(spec: Voice):
+        if not (spec.design or spec.adapter):
+            raise HTTPException(422,"Select a design or adapter")
+        if spec.adapter:
+            get("adapter",spec.adapter)
+        if spec.reference:
+            get("voice",spec.reference)
+        return queue.submit("voice",spec.name,spec.model_dump())
+
+    @api.post("/training/check")
+    def inspect(spec: Dataset):
+        for key in spec.samples:
+            get("voice",key)
+        try:
+            return production.training.inspect(spec)
+        except ValueError as error:
+            raise HTTPException(422,str(error)) from error
+
+    @api.post("/training/compare")
+    def compare(spec: Comparison):
+        adapter = get("adapter",spec.adapter)
+        get("voice",spec.reference)
+        return queue.submit("comparison",adapter["name"]+" · A/B",spec.model_dump())
+
+    @api.post("/training")
+    def train(spec: Training):
+        inspect(spec)
+        return queue.submit("training",spec.name,spec.model_dump())
+
+    @api.post("/load")
+    def load():
+        return queue.submit("load","OmniVoice",{})
+
+    @api.post("/release")
+    def release():
+        return queue.submit("release","OmniVoice",{})
+
+    @api.get("/files/{key}.{ext}")
+    def media(key: Key, ext: Literal["wav","mp3","srt"]):
+        path = root/f"{key}.{ext}"
+        if not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path)
+
+    @api.get("/jobs/{key}")
+    def snapshot(key: Key):
+        return get("job",key)
+
+    @api.post("/cancel/{key}")
+    def cancel(key: Key):
+        get("job",key)
+        queue.cancel(key)
+
+    @api.post("/retry/{key}")
+    def retry(key: Key):
+        job = get("job",key)
+        if job["state"] not in ("failed","cancelled"):
+            raise HTTPException(409)
+        new = uid()
+        if job["kind"]=="voice" and not (job["payload"]["design"] or job["payload"]["adapter"]):
+            import shutil
+            shutil.copyfile(root/f"{key}.wav",root/f"{new}.wav")
+        return queue.submit(job["kind"],job["title"],job["payload"],new)
+
+    @api.get("/events")
+    async def events():
+        async def stream():
+            seen = -1
+            while not closing.is_set():
+                current = queue.version
+                if current != seen:
+                    rows = [{k:v for k,v in job.items() if k not in ("payload","result")}
+                            for job in await asyncio.to_thread(db.items,"job")]
+                    yield "data: "+json.dumps(rows)+"\n\n"
+                    seen = current
+                try:
+                    await asyncio.wait_for(closing.wait(), timeout=.65)
+                except asyncio.TimeoutError:
+                    pass
+        return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
+
+    api.include_router(studio_routes.routes(root,db,get,queue))
+    app.include_router(api)
+    app.include_router(dev.router())
+    app.include_router(public_routes(dev,db,queue,production,reference,media))

@@ -1,0 +1,10 @@
+{
+  "name":"@kimvoice/sdk",
+  "version":"1.0.0",
+  "type":"module",
+  "exports":{".":{"types":"./dist/index.d.ts","import":"./dist/index.js"}},
+  "files":["dist"],
+  "engines":{"node":">=20"},
+  "scripts":{"build":"tsc --strict --declaration --outDir dist --target ES2022 --module NodeNext src/index.ts"},
+  "devDependencies":{"typescript":"5.9.3","@types/node":"22.15.30"}
+}
