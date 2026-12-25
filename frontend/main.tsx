@@ -11,7 +11,11 @@ import {AudioTools} from './AudioTools'
 import {Developer} from './Developer'
 import {Dashboard} from './Dashboard'
 import {Projects} from './Projects'
+import '@fontsource-variable/dm-sans'
+import '@fontsource-variable/newsreader'
+import '@fontsource-variable/newsreader/wght-italic.css'
 import './style.css'
+import './studio.css'
 
 const storageKey='kimvoice.draft.v1'
 function initial():Draft{
@@ -119,25 +123,49 @@ function App(){
     }
     void submit(api('render',{project,only}))
   }
+  function openTool(id:string){
+    setToolJob(id)
+    go('tools')
+  }
+  const tabButton=([id,path,name]:string[])=><button key={id} aria-current={id===page?'page':undefined}
+    onClick={()=>{
+      document.getElementById('studio-menu')?.hidePopover?.()
+      if(id==='tools')setToolJob('')
+      go(id)
+    }}>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>
+    {name}{id==='jobs'&&active.length>0&&<b>{active.length}</b>}
+  </button>
+  const primaryTabs=['home','edit','voices','tools','projects','jobs']
   return <div className="shell">
-    <nav>
-      <div className="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"><path d="M4 16v5m7-12v18m7-23v28m7-21v14m7-11v7"/></svg>KimVoice</div>
-      <small>{t('Ruang kerja','Workspace')}</small>
-      {tabs.map(([id,path,name])=><button key={id} aria-current={id===page?'page':undefined} className={id===page?'active':''} onClick={()=>{if(id==="tools")setToolJob("");go(id)}}>
-        <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>{name}
-        {id==='jobs'&&active.length>0&&<b>{active.length}</b>}</button>)}
-      {video&&<a href={video} target="_blank" rel="noreferrer">KimvidGen ↗</a>}
-      <div className="grow"/>
-      <div className="row"><i className={online?'live':''}/> {online?'OmniVoice · CPU':t('Menghubungkan…','Connecting…')}</div>
+    <div className="engineStrip"><i className={online?'live':''}/>{online?'OmniVoice':t('Menghubungkan…','Connecting…')}
+      <span>CPU</span> {lib.rate/1000} kHz</div>
+    <nav className="studioNav" aria-label={t('Ruang kerja','Workspace')}>
+      <button className="brand" onClick={()=>go('home')}>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" fill="currentColor">
+          {[2,4,6,4,2].map((n,i)=>Array.from({length:n},(_,j)=><circle key={i+'-'+j} r="1.95" cx={4+i*5.5} cy={15+(j-(n-1)/2)*5}/>))}
+        </svg>KimVoice</button>
+      <div className="links">{primaryTabs.map(key=>tabButton(tabs.find(([id])=>id===key)!))}</div>
+      <div className="utilities">
+        <button onClick={()=>language(!english)}>{english?'ID':'EN'}</button>
+        <button aria-label={t('Tema','Theme')} onClick={()=>theme(!light)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            {light?<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>:<><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></>}
+          </svg>
+        </button>
+        <button className="newProject primary" aria-label={t('Proyek baru','New project')} onClick={()=>open(blank())}>＋<span>{t('Proyek baru','New project')}</span></button>
+        <button popoverTarget="studio-menu" aria-label="Menu"><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.7"><path d="M2 5h16M2 10h16M2 15h16"/></svg></button>
+      </div>
+      <div id="studio-menu" popover="auto">
+        <div className="mobileLinks">{tabs.filter(([id])=>primaryTabs.includes(id)).map(tabButton)}</div>
+        {tabs.filter(([id])=>!primaryTabs.includes(id)).map(tabButton)}
+        {video&&<a href={video} target="_blank" rel="noreferrer">KimvidGen ↗</a>}
+      </div>
     </nav>
     <main className={player?'playing':''}>
-      <div className="row top"><span className="grow">Studio &nbsp; / &nbsp; {tabs.find(tab=>tab[0]===page)?.[2]}</span>
-        <button onClick={()=>language(!english)}>{english?'ID':'EN'}</button>
-        <button aria-label={t('Tema','Theme')} onClick={()=>theme(!light)}>{light?'☾':'☀'}</button>
-        <button onClick={()=>open(blank())}>＋ {t('Proyek baru','New project')}</button></div>
       {message&&<div role="alert" className="row notice"><span className="grow">{message}</span><button onClick={()=>notify('')}>×</button></div>}
       {current&&page!=='jobs'&&<button className="status" onClick={()=>go('jobs')}>{current.title} · {states[current.state]} · {current.progress}/{current.total}</button>}
-      {page==='home'&&<Dashboard lib={lib} jobs={jobs} t={t} go={go} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
+      {page==='home'&&<Dashboard openTool={openTool} lib={lib} jobs={jobs} t={t} go={go} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
       {page==='edit'&&<Editor hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={editorVersion} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
       {page==='voices'&&<Voices refresh={refresh} library={lib} t={t} submit={submit} useVoice={voice=>{patch({provider:"omnivoice",scenes:p.scenes.map(x=>({...x,voice}))});go('edit')}}/>}
       {page==='projects'&&<Projects items={lib.projects} video={video} t={t} open={open} load={load}/>}
@@ -150,7 +178,7 @@ function App(){
           {j.state==='done'&&['render','takes'].includes(j.kind)&&<>
             <button onClick={async()=>open((await api<Render>('jobs/'+j.id)).payload.project)}>{t('Salin naskah','Copy script')}</button>
             {j.kind==='render'&&<button className="primary" onClick={()=>listen(j.id)}>▶ {t('Buka hasil','Open result')}</button>}</>}
-          {j.state==='done'&&j.kind==='tool'&&<button onClick={()=>{setToolJob(j.id);go('tools')}}>{t('Buka di Studio audio','Open in Audio studio')}</button>}
+          {j.state==='done'&&j.kind==='tool'&&<button onClick={()=>openTool(j.id)}>{t('Buka di Studio audio','Open in Audio studio')}</button>}
           {j.state==='done'&&j.kind==='render'&&<button onClick={async()=>{
             await api('assets/render/'+j.id,{});setToolJob('');go('tools')
           }}>{t('Salin ke pustaka aset','Copy to asset library')}</button>}

@@ -8,18 +8,20 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/newsreader": "5.3.1",
+    "motion": "12.23.24",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "wavesurfer.js": "7.11.1",
-    "motion": "12.23.24"
+    "wavesurfer.js": "7.11.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.1.18",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
+    "tailwindcss": "4.1.18",
     "typescript": "5.9.3",
     "vite": "7.3.8",
-    "vitest": "4.1.12",
-    "tailwindcss": "4.1.18",
-    "@tailwindcss/vite": "4.1.18"
+    "vitest": "4.1.12"
   }
 }
