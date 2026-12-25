@@ -79,9 +79,9 @@ def dub(sheet, request, frames, clip, output, tick, engine: Recognizer):
 
 
 class Workshop:
-    def __init__(self, root, repo, engine: Recognizer, separator: Separator, clip):
+    def __init__(self, root, repo, engine: Recognizer, separator: Separator, clip, swap):
         self.root, self.repo, self.engine = root, repo, engine
-        self.separator, self.clip = separator, clip
+        self.separator, self.clip, self.swap = separator, clip, swap
 
     def execute(self, key, payload, tick):
         req = ToolRequest.model_validate(payload["request"])
@@ -97,19 +97,23 @@ class Workshop:
                         name=f"{req.action} · {item['name']}"[:150],format="wav")
             if req.action=="isolate":
                 self.separator.separate(source,wav,stage/"bed.wav",tick)
+            elif req.action=="voiceswap":
+                meta["name"] = f"VoiceSwap · {item['name']}"[:150]
+                meta["swap"] = self.swap.run(source,self.root/f"{req.voice}.wav",wav,req,tick)
+                meta["target_voice"] = req.voice
             elif req.action=="dub":
                 sheet = Sheet.model_validate(payload["sheet"])
                 dub(sheet,req,sf.info(source).frames,self.clip,wav,tick,self.engine)
-                if item.get("video"):
-                    tick(len(sheet.cues),len(sheet.cues)+1)
-                    media_tools.mux(source.with_suffix(".video"),wav,stage/"result.mp4",item["duration"])
-                    meta["format"]="mp4"
             else:
                 ext = req.format if req.action=="convert" else "wav"
                 media_tools.process(source,stage/("result."+ext),req)
                 if ext!="wav":
                     shutil.copyfile(source,wav)
                 meta["format"]=ext
+            if req.action in ("dub","voiceswap") and item.get("video"):
+                tick(98,100)
+                media_tools.mux(source.with_suffix(".video"),wav,stage/"result.mp4",item["duration"])
+                meta["format"]="mp4"
             tick(1,1)
             outputs = []
             records = []

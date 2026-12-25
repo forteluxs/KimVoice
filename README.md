@@ -2,6 +2,8 @@
 
 [Instalasi dari clone baru](docs/INSTALL.md) · [Audit engineering P0–P5](docs/ENGINEERING_AUDIT.md)
 
+[Panduan P8 VoiceSwap untuk mengganti suara dari audio atau video](docs/P8.md)
+
 [Panduan P7 untuk ekspresi, dialog dan pemeriksaan suara](docs/P7.md)
 
 [Panduan P6 untuk Studio audio, subtitle dan dubbing lokal](docs/P6.md)

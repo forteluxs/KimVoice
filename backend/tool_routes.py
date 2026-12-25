@@ -10,12 +10,12 @@ from .domain import Key, uid
 from .store import Conflict
 
 
-def routes(root, db, get, queue, weights):
+def routes(root, db, get, queue, weights, swap_available):
     api = APIRouter()
 
     @api.get("/tools")
     def available():
-        return dict(isolate=weights.is_file(),formats=list(media_tools.FORMATS))
+        return dict(voiceswap=swap_available(),isolate=weights.is_file(),formats=list(media_tools.FORMATS))
 
     @api.post("/assets")
     def upload(file: UploadFile=File()):
@@ -100,10 +100,18 @@ def routes(root, db, get, queue, weights):
             sheet = get("sheet",spec.source)
             if sheet["revision"]!=spec.revision:
                 raise Conflict("Muat ulang subtitle / Reload captions")
+            payload["sheet"] = dict(cues=sheet["cues"])
+        if spec.action in ("dub","voiceswap"):
             if get("voice",spec.voice).get("archived"):
                 raise HTTPException(422,"Profil diarsipkan / Archived voice")
-            payload["sheet"] = dict(cues=sheet["cues"])
-        if spec.action=="isolate" and not weights.is_file():
+        if spec.action=="voiceswap":
+            if not swap_available():
+                raise HTTPException(409,"Run bash setup-voiceswap.sh")
+            if not (root/f"{spec.voice}.wav").is_file():
+                raise HTTPException(422,"Rekaman profil hilang / Missing reference recording")
+            if item["duration"]<500:
+                raise HTTPException(422,"VoiceSwap · minimum 0.5 s")
+        if (spec.action=="isolate" or (spec.action=="voiceswap" and spec.isolate)) and not weights.is_file():
             raise HTTPException(409,"Run bash setup-isolation.sh")
         return queue.submit("tool",f"{spec.action} · {item['name']}",payload)
 

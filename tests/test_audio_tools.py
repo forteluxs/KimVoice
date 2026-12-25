@@ -30,7 +30,10 @@ class Tools(LocalAPI):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.engine = TimedEngine()
-        app = create_app(self.root,self.engine,"test")
+        with patch("backend.api.OpenVoice") as provider:
+            self.swap = provider.return_value
+            self.swap.available.return_value = False
+            app = create_app(self.root,self.engine,"test")
         await self.enterAsyncContext(app.router.lifespan_context(app))
         self.c = await self.enterAsyncContext(httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),base_url="http://localhost/voice/api/",
@@ -56,6 +59,27 @@ class Tools(LocalAPI):
 
     async def run_tool(self, action, **params):
         return await self.wait(await self.c.post("tools",json=dict(action=action,source=self.key,**params)))
+
+    async def test_voiceswap_requirements(self):
+        spec = dict(action="voiceswap",source=self.key)
+        self.assertEqual((await self.c.post("tools",json=spec)).status_code,422)
+        spec["voice"] = (await self.wait(await self.c.post("design",json={
+            "name":"Reference","design":"female"})))["voice"]
+        for params in ({"keep_background":True},{"restoration":"unknown"}):
+            self.assertEqual((await self.c.post("tools",json={**spec,**params})).status_code,422)
+        self.assertFalse((await self.c.get("tools")).json()["voiceswap"])
+        self.assertEqual((await self.c.post("tools",json=spec)).status_code,409)
+        self.swap.available.return_value = True
+        converter = self.swap.load.return_value
+        converter.convert.side_effect = lambda x,a,b:x
+        converter.similarity.return_value = .8
+        result = await self.wait(await self.c.post("tools",json=spec))
+        assets = (await self.c.get("assets")).json()
+        item = next(a for a in assets if a["id"]==result["assets"][0])
+        self.assertEqual(item["source"],self.key)
+        self.assertEqual(item["target_voice"],spec["voice"])
+        self.assertEqual(item["swap"]["after"],.8)
+        self.assertEqual(item["duration"],self.item["duration"])
 
     def test_caption_validation(self):
         sheet = timed_chunks([dict(text=" A & B ",timestamp=(.21,1.3)),

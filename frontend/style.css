@@ -219,3 +219,4 @@ nav{overflow:auto}
 .dialogue label,.dialogue select {min-width:0;overflow-wrap:anywhere}
 .dialogue textarea {width:100%;line-height:1.6}
 .dialogue [role=alert] {color:var(--hot)}
+.swapPanel{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}.swapPanel audio{width:100%;min-width:0}

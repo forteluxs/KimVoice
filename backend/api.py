@@ -9,7 +9,9 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from .http_limits import uploaded_bytes
 from . import audio, studio_routes, tool_routes
-from .config import directory
+from .config import ROOT, directory
+from .openvoice_adapter import OpenVoice
+from .voiceswap import VoiceSwap
 from .separation import VocalSeparator
 from .workshop import Workshop
 from .developer import Developer
@@ -28,7 +30,9 @@ def install(app, root, engine, version, providers=None):
     dev = Developer(db)
     app.middleware("http")(dev.monitor)
     weights = directory("KIMVOICE_MODELS","models")/"hdemucs_high_trained.pt"
-    workshop = Workshop(root,db,engine,VocalSeparator(weights),production.clip)
+    separator = VocalSeparator(weights)
+    provider = OpenVoice(ROOT/"vendor/OpenVoice",directory("KIMVOICE_MODELS","models")/"openvoice-v2")
+    workshop = Workshop(root,db,engine,separator,production.clip,VoiceSwap(provider,separator))
 
     def execute(kind,key,payload,tick):
         if kind=="tool":
@@ -245,7 +249,7 @@ def install(app, root, engine, version, providers=None):
                     pass
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
-    api.include_router(tool_routes.routes(root,db,get,queue,weights))
+    api.include_router(tool_routes.routes(root,db,get,queue,weights,provider.available))
     api.include_router(studio_routes.routes(root,db,get,queue))
     app.include_router(api)
     app.include_router(dev.router())

@@ -73,7 +73,11 @@ class AssetEdit(Record):
 
 class ToolRequest(Record):
     source: Key
-    action: Literal["transcribe","isolate","enhance","change","dub","convert"]
+    action: Literal["transcribe","isolate","enhance","change","dub","convert","voiceswap"]
+    isolate: bool = False
+    keep_background: bool = False
+    preserve_pitch: bool = True
+    restoration: Literal["off","click","soft"] = "off"
     language: Literal["id","en","auto"] = "id"
     voice: Key | None = None
     verify_speech: bool = False
@@ -86,6 +90,11 @@ class ToolRequest(Record):
 
     @model_validator(mode="after")
     def valid_action(self):
+        if self.action=="voiceswap":
+            if not self.voice:
+                raise ValueError("Pilih profil tujuan / Select a target voice")
+            if self.keep_background and not self.isolate:
+                raise ValueError("Aktifkan isolasi / Enable isolation first")
         if self.action=="dub" and (not self.voice or not self.revision):
             raise ValueError("Pilih profil dan simpan subtitle / Select voice and save subtitles")
         if self.action=="change" and not self.semitones:
