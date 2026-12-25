@@ -21,7 +21,7 @@ Paket upstream di atas menyediakan engine untuk Studio. Penyesuaian lokal demo G
 Bila sudah ada cache, arahkan KIMVOICE_MODELS ke direktori yang berisi folder hub. Ini jalur yang diuji untuk clone baru.
 
 ```bash
-export KIMVOICE_MODELS=/home/kim/KimVoice/models
+export KIMVOICE_MODELS="$PWD/models"
 bash start.sh
 ```
 
@@ -29,10 +29,11 @@ Untuk mesin tanpa cache, jalankan perintah unduhan berikut saat jaringan tersedi
 
 ```bash
 export KIMVOICE_MODELS="$PWD/models"
-export HF_HOME="$KIMVOICE_MODELS"
-export HF_HUB_CACHE="$HF_HOME/hub"
-.venv/bin/hf download k2-fsa/OmniVoice
-.venv/bin/hf download openai/whisper-large-v3-turbo
+HF_HOME="$KIMVOICE_MODELS" HF_HUB_CACHE="$KIMVOICE_MODELS/hub" .venv/bin/python - <<'PYTHON'
+from huggingface_hub import snapshot_download
+snapshot_download("k2-fsa/OmniVoice")
+snapshot_download("openai/whisper-large-v3-turbo")
+PYTHON
 bash start.sh
 ```
 

@@ -1,0 +1,142 @@
+# KimVoice Studio
+
+[English](README.md) · **Bahasa Indonesia**
+
+Studio produksi suara lokal untuk Linux. Buat narasi, transkripsikan audio atau video, ganti suara pembicara, dan periksa gangguan audio langsung di perangkat sendiri. Antarmuka tersedia dalam bahasa Indonesia dan Inggris.
+
+![Beranda KimVoice Studio dengan profil dan proyek contoh](docs/images/studio.png)
+
+## Mulai
+
+Ikuti [panduan instalasi](docs/INSTALL.md) untuk memasang dependensi dan mengunduh model. Jika sudah terpasang, jalankan perintah berikut dari root repositori.
+
+```bash
+bash start.sh
+```
+
+Buka [KimVoice Studio](http://127.0.0.1:7863/voice/). Klik **ID** jika antarmuka tampil dalam bahasa Inggris.
+
+| Tujuan | Mulai dari |
+| --- | --- |
+| Membuat narasi atau dialog | **Editor suara → Pisah per kalimat → Buat semua**. Unduh WAV, MP3, dan SRT. |
+| Mengubah audio atau video menjadi teks | **Studio audio → Impor audio atau video → Transkripsi**. Pilih bahasa dan klik **Proses**. Pilih **Gunakan transkrip**, periksa teks dan waktu, lalu **Simpan subtitle**. Unduh TXT, SRT, atau VTT. |
+| Membuat profil suara | **Pustaka suara → Kloning** untuk rekaman berizin atau **Desain** untuk membuat suara dari atribut. |
+| Mengganti suara | **Studio audio → VoiceSwap**. Pilih profil tujuan, lalu bandingkan sumber dan hasil. |
+| Memeriksa bunyi klik | **Studio audio → Voice Inspector**. Dengarkan titik yang ditandai lalu gunakan **Auto Repair** untuk menyimpan salinan. Clipping dan desis perlu ditinjau manual. |
+
+Batas unggahan Studio audio adalah 64 MiB dan 10 menit. Rekaman contoh di tangkapan layar tidak disertakan dalam repositori.
+
+## Model dan panduan
+
+OmniVoice diperlukan saat server mulai. Whisper digunakan untuk transkripsi dan pemeriksaan ucapan. Mesin lain bersifat opsional. Hentikan server sebelum memasang mesin tambahan dan jalankan lagi setelah selesai.
+
+| Fitur | Panduan |
+| --- | --- |
+| VoxCPM2, Voice Inspector dan Auto Repair | [Panduan](docs/P9.md) · `bash setup-voxcpm2.sh` untuk VoxCPM2 |
+| VoiceSwap dengan OpenVoice V2 | [Panduan](docs/P8.md) · `bash setup-voiceswap.sh` |
+| Dialog dan pemeriksaan suara | [Panduan](docs/P7.md) |
+| Transkripsi, dubbing dan isolasi vokal | [Panduan](docs/P6.md) · `bash setup-isolation.sh` untuk Demucs |
+| Narasi dan pencampuran multitrack | [Panduan](docs/P4-P5.md) |
+| REST API, SDK, MCP, Laras dan KimvidGen | [Panduan](docs/P3.md) |
+
+Gunakan suara sendiri atau suara yang diizinkan pemiliknya. Biarkan server di alamat loopback. Siapa pun yang bisa menjangkau antarmuka Studio dapat mengakses fungsi administrasinya.
+
+## Alur kerja
+
+Di Beranda buka proyek tersimpan atau mulai naskah baru. Pilih profil dari Pustaka suara. Saat mengunggah suara berizin, pilih potongan bersih 3–10 detik. Kosongkan transkrip untuk memakai Whisper lokal. Untuk desain suara, aplikasi menyimpan contoh audio dan prompt yang bisa dipakai ulang.
+
+1. Pilih **Pisah per kalimat**. Di **Jeda otomatis**, aktifkan **Ikuti konteks** untuk proyek lama. Proyek baru mengaktifkannya sejak awal. Pertanyaan pendek dibaca lebih lambat dan memengaruhi jeda segmen sebelumnya. Jeda manual tetap diutamakan.
+2. Pilih segmen dan cek **Teks yang dibaca**, tempo serta jedanya. Bahasa Indonesia mendukung angka, rupiah, persen dan beberapa istilah Arab. Tambahkan frasa di **Kamus pelafalan** untuk seluruh proyek. Gunakan **Koreksi cara baca** untuk mengganti ejaan satu segmen, termasuk e, é, è dan ê. Koreksi manual menggantikan kamus di segmen itu. Mengedit naskah asli mereset koreksi segmen. Subtitle tetap memakai naskah asli. Dengarkan hasil untuk memastikan pelafalan.
+3. Di **Bandingkan take**, pilih 2–4 versi lalu klik **＋ Buat**. Putar audio mentah tiap versi dan klik **Pilih**. Simpan proyek dan klik **Buat semua** untuk mendengar hasil dengan jeda serta volume akhir. Audio yang cocok dipakai kembali. Mengubah gain, trim dan jeda saja cukup memicu mixing. Unduh WAV, MP3 dan SRT.
+4. Di **Pustaka suara**, cari profil, ubah nama, kategori dan catatan, atau tandai sebagai favorit. Arsipkan profil untuk menyembunyikannya dari daftar aktif. Proyek lama tetap bisa memakainya. Pilih **Arsip** lalu **Pulihkan** untuk menampilkannya kembali.
+
+Simpan proyek ke SQLite sebelum berganti perangkat atau peramban. Draf yang belum disimpan dan preset berada di penyimpanan peramban yang terikat alamat dan port. Draf di port lama tidak ikut tersalin. Ekspresi berbasis tempo dan tag masih eksperimental. LoRA melatih adapter CPU terpisah dari bobot dasar. Uji dengar perlu dilakukan sebelum memilih adapter.
+
+## Latih suara lokal dengan LoRA
+
+1. Tambahkan potongan rekaman berizin melalui **Pustaka suara → Kloning**. Simpan tiap potongan sebagai profil tersendiri. Gunakan satu pembicara, rekaman bersih dan kalimat yang bervariasi. Siapkan kalimat terpisah untuk evaluasi.
+2. Buka **LoRA**, beri nama adapter dan pilih profil sumber. Putar tiap klip dan cocokkan transkrip dengan ucapan. Koreksi di sini hanya digunakan untuk adapter dan profil turunannya.
+3. Pilih **Periksa audio**. Pemeriksaan menolak sampel identik, hening, prompt hilang dan transkrip kosong. Durasi di luar 3–10 detik, level rendah dan puncak tinggi memunculkan peringatan. Pemeriksaan dilakukan pada WAV yang sudah diproses. Identitas pembicara, adanya noise dan ketepatan bacaan tetap perlu dicek sendiri.
+4. Pilih bahasa dan jumlah langkah. Sampel dipakai bergiliran. Atur minimal satu langkah per sampel. Nilai awal rank 4, learning rate 0,0001 dan seed 42 adalah titik awal eksperimen. Gunakan **Mulai training** dan lihat progres di **Antrean & riwayat**. Training lokal menggunakan CPU dan berjalan bergantian dengan sintesis. Pembatalan diperiksa di batas langkah. Training yang terputus perlu diulangi.
+5. Di kartu adapter, pilih rekaman acuan dan tulis kalimat uji. Klik **Bandingkan A/B** lalu **Dengar A/B** di riwayat. A memakai model dasar dan B memakai adapter. Keduanya menerima acuan, transkrip acuan, bahasa, teks, seed dan langkah inferensi yang sama. Dengarkan beberapa kalimat yang tidak masuk training untuk memeriksa lafal, tempo dan karakter suara. Loss langkah terakhir dan perbedaan file saja tidak menunjukkan kualitas suara.
+6. Klik **Buat profil dari adapter**, lalu **Pakai di naskah**. Profil menyimpan salinan rekaman dan prompt acuan. Audionya di pustaka adalah rekaman sumber. Efek adapter terdengar saat sintesis. Pilih lagi profil asal untuk kembali ke suara tanpa adapter.
+
+Adapter berada di direktori data lokal dalam subfolder ID adapter. Model dasar tidak ditimpa. Simpan folder data beserta SQLite dan versi model dasar yang sama saat membuat cadangan. Hasil perbandingan disimpan sebagai WAV lokal.
+
+## Edit audio
+
+Buka hasil render dari **Antrean & riwayat**, lalu pilih **Edit audio** di pemutar. Pilih segmen dari gelombang suara, bilah angka atau daftar teks. Gunakan zoom 1–16× dan aktifkan **Ulang segmen** lalu **Putar** untuk mendengarkan bagian terpilih. **Ringkas** menghentikan pengulangan dan menyimpan perubahan sementara selama pemutar yang sama masih terbuka.
+
+Atur jumlah milidetik yang dibuang dari awal dan akhir klip mentah, volume dalam dB serta jeda setelah segmen. Sisakan minimal 10 ms. Kosongkan jeda untuk kembali ke otomatis. Gunakan **Urung** dan **Ulang** untuk meninjau perubahan. Pemutar dan tautan unduh masih menggunakan versi awal sampai hasil baru selesai.
+
+Pilih **Buat versi baru** sebelum menutup atau mengganti pemutar. Hasil baru memakai klip asli tanpa inferensi ulang dan disimpan di riwayat bersama WAV, MP3 dan SRT. Proyek aktif tetap utuh. Untuk melanjutkan dari versi tersebut di editor naskah, pilih **Salin naskah** di riwayat. Untuk hasil lama yang belum memiliki referensi klip, gunakan **Salin naskah → Buat semua** dahulu.
+
+## Gaya narasi
+
+Pilih **Gaya narasi** di Pengaturan suara, lalu **Pisah per kalimat**. Aktifkan **Termasuk koma** jika perlu. Pilih **Dengar** untuk satu segmen atau **Buat semua** untuk hasil lengkap. Pemutar take tetap menggunakan audio mentah. Gaya Asli mempertahankan pengaturan sebelumnya, termasuk 04 bila aktif.
+
+| Gaya | Karakter yang dituju |
+| --- | --- |
+| Dakwah | Tempo tenang dan jeda lebih panjang |
+| Bercerita | Perubahan nada lebih lebar |
+| Dokumenter | Penekanan ringan |
+| Podcast | Tempo percakapan dan jeda ringkas |
+| Motivasi | Penekanan kuat dan tempo cepat |
+| Buku audio | Tempo stabil dan perubahan nada kecil |
+
+Gaya diterapkan saat mixing setelah trim. Mengganti gaya saja memakai kembali klip yang cocok. Akhir segmen mengikuti titik, koma, tanda tanya, tanda seru, elipsis, titik dua dan tanda pisah panjang. Pada pertanyaan pendek bahasa Indonesia, opsi 04 diprioritaskan. Jeda manual, bab dan paragraf dipertahankan. Perubahan nada menggunakan bagian bersuara yang terdeteksi. Rekaman tanpa cukup titik nada tetap memakai audio asli. Ini pengolahan sinyal, sehingga karakter tetap dipengaruhi take awal.
+
+## Menghentikan server
+
+Tekan Ctrl+C satu kali di terminal start.sh. Server menutup aliran status, menunggu proses CPU mencapai batas segmen atau langkah training, lalu melepas model. Ekspor FFmpeg yang sedang berjalan dapat menyelesaikan tugasnya terlebih dahulu. Tunggu terminal kembali sebelum memulai server baru.
+
+Saat dimulai ulang, tugas dalam antrean tetap diproses. Render biasa yang terinterupsi diproses kembali dari awal dengan penggunaan ulang cache. Pembatalan pengguna dipertahankan. Periksa tugas lain yang terputus seperti training, pembuatan profil, variasi take atau render paksa di Antrean dan pilih Ulangi bila perlu.
+
+## Konfigurasi
+
+| Variabel lingkungan | Default |
+| --- | --- |
+| KIMVOICE_PORT | 7863 |
+| KIMVOICE_DATA | storage |
+| KIMVOICE_MODELS | models |
+| KIMVIDGEN_URL | http://127.0.0.1:8765 |
+| KIMVOICE_LARAS_URL | http://127.0.0.1:8080 |
+| OMP_NUM_THREADS dan MKL_NUM_THREADS | 4 |
+
+Path relatif dihitung dari root KimVoice. Model menggunakan struktur cache Hugging Face di models/hub. Inferensi offline mengandalkan snapshot OmniVoice dan Whisper. FFmpeg harus tersedia di PATH atau ~/.local/bin. Gunakan satu proses per direktori data.
+
+KimvidGen bersifat opsional. Untuk menonaktifkan integrasi, jalankan `KIMVIDGEN_URL='' bash start.sh`. Adapter /voice/api/v1/video/projects hanya menghubungi alamat HTTP loopback yang dikonfigurasi. Impor dan ekspor membuat salinan naskah serta storyboard dengan waktu relatif per bab. Audio tetap lokal. KimvidGen lama tidak dapat memutar WAV baru dari server lain melalui ID internal.
+
+## Struktur dan pemulihan
+
+- backend/ memuat domain, layanan produksi, antrean, repository SQLite, adapter model dan HTTP. frontend/ berisi React, TypeScript, Vite, Motion dan WaveSurfer.
+- `requirements.lock` mencatat dependensi Python. Ikuti panduan instalasi untuk memasang OmniVoice dan model yang tidak disertakan dalam Git.
+- storage/ menyimpan riwayat, SQLite, prompt, adapter dan media privat. Hentikan server sebelum mencadangkan seluruh storage/. Untuk memeriksa cadangan, salin ke folder baru lalu gunakan KIMVOICE_DATA yang menunjuk salinan itu. Jangan jalankan aplikasi pada cadangan asli.
+- Sebelum membagikan repo, pastikan file privat, fixture audio lokal, runtime dan bobot model dikecualikan. Audit izin penggunaan profil suara.
+
+## Verifikasi
+
+```bash
+.venv/bin/python -m unittest discover -v
+KV_REAL=1 OMP_NUM_THREADS=4 .venv/bin/python -m unittest discover -v
+bash build.sh
+```
+
+Tes model asli memakai fixture lokal di tests/fixtures dan adapter sementara. Untuk verifikasi manual, coba Beranda, ganti bahasa dan tema, buka contoh, generate ulang satu segmen lalu unduh SRT. Matikan KimvidGen dan pastikan proyek lokal masih bisa dibuka.
+
+## Intonasi pertanyaan
+
+**Jeda otomatis → 04 · Penasaran** aktif untuk proyek baru. Aktifkan sendiri untuk proyek lama. Pilih bahasa Indonesia dan pisahkan pertanyaan bertanda tanya sampai lima kata menjadi satu segmen. Klik **Buat semua** untuk mendengar efek pada hasil akhir. Pemutar take tetap memutar suara mentah. Pengaturan ini diterapkan setelah trim, terpisah dari Ikuti konteks. Audio di luar rentang 0,35–6 detik atau tanpa cukup titik nada dipertahankan. Hasil bergantung pada take asli.
+
+Untuk instalasi lama, pasang versi praat-parselmouth dari requirements.lock di .venv sebelum memulai ulang server.
+
+## Eksperimen intonasi pertanyaan
+
+Untuk membandingkan lima variasi intonasi, siapkan WAV mono 24 kHz berisi pertanyaan pendek tanpa musik. Ganti `pertanyaan.wav` dengan jalur berkas dan gunakan direktori keluaran baru.
+
+```bash
+.venv/bin/python -m experiments.questions pertanyaan.wav storage/previews/uji-intonasi
+.venv/bin/python -m unittest tests.test_questions
+```
+
+Dengarkan `compare.mp3` di direktori keluaran. Kurva 04 juga digunakan di editor.
