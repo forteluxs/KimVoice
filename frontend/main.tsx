@@ -166,7 +166,7 @@ function App(){
       {message&&<div role="alert" className="row notice"><span className="grow">{message}</span><button onClick={()=>notify('')}>×</button></div>}
       {current&&page!=='jobs'&&<button className="status" onClick={()=>go('jobs')}>{current.title} · {states[current.state]} · {current.progress}/{current.total}</button>}
       {page==='home'&&<Dashboard openTool={openTool} lib={lib} jobs={jobs} t={t} go={go} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
-      {page==='edit'&&<Editor hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={editorVersion} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
+      {page==='edit'&&<Editor hasVox={!!lib.providers?.includes('voxcpm2')} hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={editorVersion} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
       {page==='voices'&&<Voices refresh={refresh} library={lib} t={t} submit={submit} useVoice={voice=>{patch({provider:"omnivoice",scenes:p.scenes.map(x=>({...x,voice}))});go('edit')}}/>}
       {page==='projects'&&<Projects items={lib.projects} video={video} t={t} open={open} load={load}/>}
       {page==='jobs'&&<section><h2>{t('Antrean & riwayat','Queue & history')}</h2>

@@ -24,7 +24,7 @@ export function Developer({lib,t,listen}:Props){
   const [text,write]=useState('Mengapa demikian?')
   const [voice,setVoice]=useState('')
   const [style,setStyle]=useState('original')
-  const body={text,model,voice_id:model==='omnivoice'&&voice?voice:null,style,language:'id'}
+  const body={text,model,voice_id:model!=='laras'&&voice?voice:null,style,language:'id'}
   const refresh=async()=>setStats(await api<Stats>('developer'))
   useEffect(()=>{
     let live=true
@@ -79,7 +79,7 @@ export function Developer({lib,t,listen}:Props){
       {created&&<div className="row"><small className="grow">{t('Salin sekarang. Kunci ini hanya ditampilkan sekali.','Copy now. This key is shown once.')}</small>
         <button onClick={async()=>{await navigator.clipboard.writeText(token);show(false)}}>{t('Salin','Copy')}</button></div>}
       <div className="pair">
-        <label>Model<select value={model} onChange={e=>setModel(e.target.value)}><option value="omnivoice">OmniVoice</option>{lib.providers?.includes('laras')&&<option value="laras">Laras · {t('lokal','local')}</option>}</select></label>
+        <label>Model<select value={model} onChange={e=>setModel(e.target.value)}><option value="omnivoice">OmniVoice</option>{lib.providers?.includes('voxcpm2')&&<option value="voxcpm2">VoxCPM2 · CPU</option>}{lib.providers?.includes('laras')&&<option value="laras">Laras · {t('lokal','local')}</option>}</select></label>
         <label>{t('Suara','Voice')}<select value={model==='laras'?'':voice} disabled={model==='laras'} onChange={e=>setVoice(e.target.value)}>
           <option value="">{t('Bawaan','Default')}</option>{lib.voices.filter(v=>!v.archived).map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
       </div>

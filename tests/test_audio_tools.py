@@ -81,6 +81,25 @@ class Tools(LocalAPI):
         self.assertEqual(item["swap"]["after"],.8)
         self.assertEqual(item["duration"],self.item["duration"])
 
+    async def test_inspect_and_repair_with_captions(self):
+        source = self.root/(self.key+".wav")
+        x,rate = sf.read(source)
+        x[10000] = .95
+        sf.write(source,x,rate)
+        sheet = dict(cues=[dict(start=0,end=800,text="Tes")])
+        self.assertTrue((await self.c.put(self.route+"?revision=0",json=sheet)).is_success)
+        invalid = await self.c.post("tools",json=dict(action="repair",source=self.key))
+        self.assertEqual(invalid.status_code,422)
+        before = (await self.run_tool("inspect"))["inspection"]
+        starts = [m["start"] for m in before["markers"] if m["fixable"]]
+        self.assertTrue(starts)
+        result = await self.run_tool("repair",repair_starts=starts)
+        output = result["assets"][0]
+        self.assertNotEqual(output,self.key)
+        self.assertEqual(result["inspection"]["frames"],len(x))
+        copied = await self.c.get("assets/"+output+"/captions")
+        self.assertEqual(copied.json()["cues"],sheet["cues"])
+
     def test_caption_validation(self):
         sheet = timed_chunks([dict(text=" A & B ",timestamp=(.21,1.3)),
                               dict(text="C",timestamp=(1.2,None))],2000)

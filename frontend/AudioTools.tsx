@@ -3,13 +3,14 @@ import {api,media,root} from './api'
 import {Captions,type Cue} from './Captions'
 import type {Job,Translate,Voice} from './model'
 
+import {Inspector,RepairPreview,type Inspection,type Repair} from './Inspector'
 import {VoiceSwap,SwapComparison,defaults,type SwapMetrics} from './VoiceSwap'
 
 type ToolsConfig={formats:string[],isolate:boolean,voiceswap:boolean}
-type Asset={source?:string,target_voice?:string,swap?:SwapMetrics,id:string,revision:number,name:string,duration:number,video?:boolean,category?:string,archived?:boolean,favorite?:boolean,format?:string}
-type Result={payload:{request:{source:string}},result:{assets?:string[],cues?:Cue[]}}
+type Asset={repair?:Repair,source?:string,target_voice?:string,swap?:SwapMetrics,id:string,revision:number,name:string,duration:number,video?:boolean,category?:string,archived?:boolean,favorite?:boolean,format?:string}
+type Result={payload:{request:{source:string}},result:{inspection?:Inspection,assets?:string[],cues?:Cue[]}}
 type Props={t:Translate,voices:Voice[],jobs:Job[],target?:string}
-const capabilities=['voiceswap','transcribe','isolate','enhance','change','dub','convert'] as const
+const capabilities=['inspect','voiceswap','transcribe','isolate','enhance','change','dub','convert'] as const
 type Action=typeof capabilities[number]
 
 export function AudioTools({t,jobs,voices,target}:Props){
@@ -98,6 +99,7 @@ export function AudioTools({t,jobs,voices,target}:Props){
           <small>{(selected.duration/1000).toFixed(3)}s · {selected.video?t('Video sumber','Video source'):'Mono'} · 24 kHz</small>
         </section>
         {!selected.archived&&<Station asset={selected} voices={voices} t={t} config={config} busy={working||pending}
+          report={(result?.result.assets?.[0]??result?.payload.request.source)===id?result?.result.inspection:undefined}
           transcript={result?.payload.request.source===id?result.result.cues:undefined}
           run={body=>void perform(async()=>{show(undefined);watch(await api<string>('tools',body))})}/>}
       </div>:<section className="labempty"><h2>{t('Mulai dengan satu rekaman','Start with a recording')}</h2>
@@ -108,11 +110,12 @@ export function AudioTools({t,jobs,voices,target}:Props){
 
 type StationProps={
   asset:Asset, t:Translate, voices:Voice[], busy:boolean, run:(body:object)=>void,
-  config?:ToolsConfig,transcript?:Cue[]
+  config?:ToolsConfig,report?:Inspection,transcript?:Cue[]
 }
-function Station({asset,t,voices,busy,run,config,transcript}:StationProps){
+function Station({asset,t,voices,busy,run,config,report,transcript}:StationProps){
   const [revision,setRevision]=useState(0)
-  const [action,choose]=useState<Action>('transcribe')
+  const [action,choose]=useState<Action>(report?'inspect':'transcribe')
+  useEffect(()=>{if(report)choose('inspect')},[report])
   const [swap,setSwap]=useState(defaults)
   const [voice,pick]=useState('')
   const [language,lang]=useState('id')
@@ -133,13 +136,21 @@ function Station({asset,t,voices,busy,run,config,transcript}:StationProps){
     stop.current=null
     select(key)
   }
+  function playRange(start:number,end:number){
+    const audio=player.current
+    if(!audio)return
+    const from=Math.max(0,start-.5)
+    audio.currentTime=from
+    stop.current=end+.6
+    void audio.play()
+  }
   function preview(c:Cue){
     const audio=player.current
     if(!audio)return
     audio.currentTime=c.start/1000;stop.current=c.end/1000;void audio.play()
   }
   const labels={
-    voiceswap:'VoiceSwap',transcribe:t('Transkripsi','Transcribe'),isolate:t('Pisahkan vokal','Isolate vocals'),
+    inspect:'Voice Inspector',voiceswap:'VoiceSwap',transcribe:t('Transkripsi','Transcribe'),isolate:t('Pisahkan vokal','Isolate vocals'),
     enhance:t('Jernihkan','Enhance'),change:t('Ubah suara','Voice changer'),dub:'Dubbing',convert:t('Konversi','Convert')
   }
   const needsVoice=action==='dub'||action==='voiceswap'
@@ -150,6 +161,8 @@ function Station({asset,t,voices,busy,run,config,transcript}:StationProps){
       {asset.format==='mp4'&&<video controls preload="metadata" src={root+'assets/'+asset.id+'/download'} style={{width:'100%',maxHeight:'42vh',background:'#111',borderRadius:10}}/>}
       {asset.swap&&asset.source&&<SwapComparison t={t} metrics={asset.swap} id={asset.id} source={asset.source}
         active={active} switchTo={switchTo} name={voices.find(v=>v.id===asset.target_voice)?.name}/>}
+      {asset.repair&&asset.source&&<RepairPreview info={asset.repair} t={t} original={active===asset.source}
+        switchTo={before=>switchTo(before?asset.source!:asset.id)} play={playRange}/>}
       <audio controls preload="metadata" ref={player} src={media(active)} onLoadedMetadata={e=>{
         const audio=e.currentTarget
         if(resume.current.time)audio.currentTime=Math.min(resume.current.time,audio.duration)
@@ -157,7 +170,10 @@ function Station({asset,t,voices,busy,run,config,transcript}:StationProps){
       }} onTimeUpdate={e=>{
         if(stop.current!==null&&e.currentTarget.currentTime>=stop.current){e.currentTarget.pause();stop.current=null}
       }} onPause={()=>{stop.current=null}}/>
+      {action==='inspect'&&report&&<Inspector t={t} report={report} busy={busy} play={playRange}
+        repair={starts=>run({action:'repair',source:asset.id,repair_starts:starts})}/>}
       <div className="toolset">{capabilities.map(k=><button key={k} aria-pressed={action===k} className={action===k?'active':''} onClick={()=>choose(k)}>{labels[k]}</button>)}</div>
+      {action==='inspect'&&<small>{t('Pindai aset terpilih untuk klik, kresek, clipping, dan desis. Sumber tetap utuh.','Scan the selected asset for clicks, crackle, clipping and hiss. The source stays intact.')}</small>}
       {(action==='transcribe'||action==='dub')&&<label>{t('Bahasa ucapan','Speech language')}
         <select value={language} onChange={e=>lang(e.target.value)}><option value="id">Indonesia</option><option value="en">English</option><option value="auto">Auto</option></select>
       </label>}

@@ -57,7 +57,7 @@ class Production:
                 for n in range(spec.count):
                     tick(n, spec.count)
                     take = uid()
-                    clip = self.clip(spec.project, scene.model_copy(update={"take":take}))
+                    clip = self.clip(spec.project, scene.model_copy(update={"take":take}),check=lambda:tick(n,spec.count))
                     clips.append(dict(take=take, file=clip.stem))
                 tick(spec.count, spec.count)
                 return {"takes":clips}
@@ -124,7 +124,7 @@ class Production:
                     takes.setdefault(take, dict(take=take, file=key))
         return dict(**project.speech(scene), intent=intent(scene.text), tone=resolve(scene.tone,scene.text), gap=project.gap(index), takes=list(takes.values()))
 
-    def clip(self, project, scene, force=False):
+    def clip(self, project, scene, force=False, check=lambda:None):
         signature, *legacy = self.identities(project, scene)
         if not force:
             for identity in (signature, *legacy):
@@ -135,7 +135,8 @@ class Production:
         prompt = adapter = None
         if scene.voice:
             voice = self.repo.get("voice", scene.voice)
-            prompt = self.files/f"{scene.voice}.pt"
+            suffix = "wav" if project.provider=="voxcpm2" else "pt"
+            prompt = self.files/f"{scene.voice}.{suffix}"
             if voice["adapter"]:
                 self.training.adapter(voice["adapter"])
                 adapter = self.files/voice["adapter"]
@@ -144,7 +145,13 @@ class Production:
         key = uid()
         path = self.files/f"{key}.wav"
         provider, _ = self.provider(project)
-        audio.save(path, *provider.synthesize(request, prompt, adapter))
+        options = {}
+        if project.provider=="voxcpm2":
+            request["seed"] = int(scene.take[:7],16) if scene.take else 42
+            options["check"] = check
+        samples, rate = provider.synthesize(request, prompt, adapter, **options)
+        check()
+        audio.save(path,samples,rate)
         self.repo.cache(signature, key)
         return path
 
@@ -172,12 +179,12 @@ class Production:
                     yield index, clips[index]
                 else:
                     scene = project.scenes[index]
-                    path = self.clip(project, scene, spec.force)
+                    path = self.clip(project, scene, spec.force, lambda:tick(n,len(indices)))
                     if project.quality!="off":
                         tick(n,len(indices))
                         def retry(candidate):
                             tick(n,len(indices))
-                            return self.clip(project,candidate)
+                            return self.clip(project,candidate,check=lambda:tick(n,len(indices)))
                         path = reviewer.select(index,path,retry)
                     yield index, path
             tick(len(indices), len(indices))

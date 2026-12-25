@@ -73,7 +73,8 @@ class AssetEdit(Record):
 
 class ToolRequest(Record):
     source: Key
-    action: Literal["transcribe","isolate","enhance","change","dub","convert","voiceswap"]
+    action: Literal["transcribe","isolate","enhance","change","dub","convert","voiceswap","inspect","repair"]
+    repair_starts: list[int] = Field(default_factory=list,max_length=300)
     isolate: bool = False
     keep_background: bool = False
     preserve_pitch: bool = True
@@ -90,6 +91,10 @@ class ToolRequest(Record):
 
     @model_validator(mode="after")
     def valid_action(self):
+        if self.action=="repair" and (not self.repair_starts or min(self.repair_starts)<0):
+            raise ValueError("Pilih titik perbaikan / Choose a repair marker")
+        if self.repair_starts and self.action!="repair":
+            raise ValueError("Unexpected repair selection")
         if self.action=="voiceswap":
             if not self.voice:
                 raise ValueError("Pilih profil tujuan / Select a target voice")

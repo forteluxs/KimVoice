@@ -23,7 +23,7 @@ def public_routes(dev,db,queue,production,reference,media):
     @api.get("/models")
     def models():
         return [dict(id="omnivoice",version=production.version,profiles=True)]+[
-            dict(id=k,version=v.version,profiles=False) for k,v in production.providers.items()]
+            dict(id=k,version=v.version,profiles=k=="voxcpm2") for k,v in production.providers.items()]
 
     @api.get("/voices")
     def voices():

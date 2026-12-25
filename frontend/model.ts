@@ -13,7 +13,7 @@ export const narrations = {
 } as const
 export type Project = {
   natural?:boolean,quality?:'off'|'audio'|'asr',repair?:boolean,retry_limit?:number,
-  provider?:'omnivoice'|'laras',
+  provider?:'omnivoice'|'laras'|'voxcpm2',
   narration?:keyof typeof narrations,
   curious_questions?:boolean,contextual?:boolean,title:string,language:string, steps:number, enhance:boolean,
   dictionary:Record<string,string>, pauses:Record<string,number>, scenes:Scene[]

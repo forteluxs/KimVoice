@@ -9,9 +9,9 @@ import {Dictionary} from './Dictionary'
 import {motion} from 'motion/react'
 import {narrations,scene,split,type Project,type Scene,type Translate,type Voice} from './model'
 
-type Props = {hasLaras:boolean,submit:(request:Promise<string>)=>void,refreshKey:string,p:Project, patch:(change:Partial<Project>)=>void,voices:Voice[],t:Translate,
+type Props = {hasVox:boolean,hasLaras:boolean,submit:(request:Promise<string>)=>void,refreshKey:string,p:Project, patch:(change:Partial<Project>)=>void,voices:Voice[],t:Translate,
   generate:(p:Project,index?:number)=>void,save:()=>void,busy:boolean}
-export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,save,busy}:Props){
+export function Editor({hasVox,hasLaras,submit,refreshKey,p,patch,voices,t,generate,save,busy}:Props){
   const [current,select]=useState(0)
   const [commas,setCommas]=useState(false)
   const [presets,setPresets]=useState<Record<string,Preset>>(()=>readPresets(localStorage.getItem('kimvoice.presets.v1')))
@@ -36,6 +36,9 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
   const pauseNames:Record<string,string>={comma:t('Koma','Comma'),period:t('Titik','Period'),
     question:t('Tanya','Question'),exclamation:t('Seru','Exclamation'),paragraph:t('Paragraf','Paragraph'),chapter:t('Bab','Chapter')}
   const fields={gain:t('Volume (dB)','Gain (dB)'),trim_start:t('Potong awal (ms)','Trim start (ms)'),trim_end:t('Potong akhir (ms)','Trim end (ms)')}
+  const vox=p.provider==='voxcpm2'
+  const voxReady=hasVox&&p.scenes.every(x=>!['sigh','laugh'].includes(x.tone)&&!voices.find(v=>v.id===x.voice)?.adapter)
+  busy=busy||(vox&&!voxReady)
   const laras=p.provider==='laras'
   const compatible=p.language==='id'&&p.scenes.every(x=>!x.voice&&!x.take&&x.tone==='neutral')
   const count=p.scenes.reduce((sum,x)=>sum+x.text.length,0)
@@ -82,14 +85,16 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
     </section>
     <aside className="panel">
       <h2>{t('Pengaturan suara','Voice settings')}</h2>
-      {(hasLaras||laras)&&<>
-        <label>Model<select value={p.provider??'omnivoice'} onChange={e=>patch({provider:e.target.value as Project['provider']})}>
+      <label>Model<select value={p.provider??'omnivoice'} onChange={e=>patch({provider:e.target.value as Project['provider']})}>
           <option value="omnivoice">OmniVoice</option>
+          <option value="voxcpm2" disabled={!voxReady}>VoxCPM2 · CPU</option>
           <option value="laras" disabled={!compatible||!hasLaras}>Laras</option>
         </select></label>
-        {!hasLaras?<p role="alert">{t('Laras dinonaktifkan. Pilih OmniVoice.','Laras disabled. Select OmniVoice.')}</p>:
-          (laras||!compatible)&&<p>{t('Laras memakai bahasa Indonesia, suara otomatis dan ekspresi netral tanpa pilihan take.','Laras requires Indonesian, auto voice, neutral expression and no selected takes.')}</p>}
-      </>}
+        {!hasVox&&<small>VoxCPM2 · bash setup-voxcpm2.sh · {t('mulai ulang server','restart server')}</small>}
+        {hasVox&&!voxReady&&<small>{t('VoxCPM2 memerlukan profil tanpa LoRA dan ekspresi selain tawa atau helaan napas.','VoxCPM2 requires non-LoRA profiles without laugh or sigh effects.')}</small>}
+        {vox&&<small>{t('Maksimal 300 karakter per segmen. Bahasa dideteksi otomatis.','Up to 300 characters per segment. Automatic language detection.')}</small>}
+        {laras&&!hasLaras?<p role="alert">{t('Laras dinonaktifkan. Pilih OmniVoice.','Laras disabled. Select OmniVoice.')}</p>:
+          (laras||(!vox&&!compatible&&hasLaras))&&<p>{t('Laras memakai bahasa Indonesia, suara otomatis dan ekspresi netral tanpa pilihan take.','Laras requires Indonesian, auto voice, neutral expression and no selected takes.')}</p>}
       <Natural p={p} patch={patch} t={t}/>
       <label>{t('Gaya narasi','Narration style')}
         <select value={p.narration??'original'} onChange={e=>patch({narration:e.target.value as Project['narration']})}>
@@ -124,7 +129,7 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
       {(s.direction||s.visual||s.rule)&&<details><summary>Storyboard</summary><p>{s.rule}</p><p>{s.visual}</p><p>{s.direction}</p></details>}
       <label>{t('Kecepatan','Speed')} · {s.speed.toFixed(2)}×<input type="range" min=".6" max="1.5" step=".01" value={s.speed} onChange={e=>change(index,{speed:+e.target.value})}/></label>
       <label>{t('Ekspresi · eksperimen','Expression · experimental')}<select disabled={laras} value={s.tone} onChange={e=>change(index,{tone:e.target.value,take:null})}>
-        {Object.keys(tones).map(key=><option key={key} value={key}>{toneLabel(key,t)}</option>)}</select></label>
+        {Object.keys(tones).map(key=><option key={key} disabled={vox&&['sigh','laugh'].includes(key)} value={key}>{toneLabel(key,t)}</option>)}</select></label>
       <details><summary>{t('Potong & volume','Trim & gain')}</summary>
         {(Object.keys(fields) as (keyof typeof fields)[]).map(k=><label key={k}>{fields[k]}<input type="number"
           min={k==='gain'?-24:0} max={k==='gain'?6:15000} value={s[k]} onChange={e=>change(index,{[k]:+e.target.value})}/></label>)}

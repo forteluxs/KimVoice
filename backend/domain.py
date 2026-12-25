@@ -76,8 +76,11 @@ class Pauses(Record):
     chapter: Delay = 2500
 
 
+SpeechModel = Literal["omnivoice","laras","voxcpm2"]
+
+
 class Project(Record):
-    provider: Literal["omnivoice","laras"] = "omnivoice"
+    provider: SpeechModel = "omnivoice"
     title: Name
     language: Literal["id", "en", "auto"] = "id"
     steps: int = Field(16, ge=4, le=64)
@@ -95,6 +98,8 @@ class Project(Record):
 
     @model_validator(mode="after")
     def check_provider(self):
+        if self.provider=="voxcpm2" and any(s.tone in ("sigh","laugh") for s in self.scenes):
+            raise ValueError("VoxCPM2 · Pilih ekspresi lain / Sigh and laugh require OmniVoice")
         if self.provider == "laras" and (self.language != "id" or any(
                 s.voice or s.take or s.tone != "neutral" for s in self.scenes)):
             raise ValueError("Laras requires Indonesian, default voice and neutral expression")

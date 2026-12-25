@@ -1,0 +1,14 @@
+{
+  "runtime": "410b7f162c9a44e690c6b6b0967e628a9f1c53ed",
+  "revision": "169f64d8b98bbaab1761e4ca3a83e6af653456cc",
+  "files": {
+    "VoxCPM2-BaseLM-Q8_0.gguf": {
+      "sha256": "0113177abd11303503bf0b705e1613ec5f0a8508cc74a7dfd0f99312b962a962",
+      "size": 1727309920
+    },
+    "VoxCPM2-Acoustic-F16.gguf": {
+      "sha256": "5bde898488ad635ff55d24da53543768fa33d5e5cdc538ce190e5ef831038e85",
+      "size": 1825096352
+    }
+  }
+}

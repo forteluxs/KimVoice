@@ -96,6 +96,10 @@ def routes(root, db, get, queue, weights, swap_available):
         if item.get("archived"):
             raise HTTPException(409,"Pulihkan aset / Restore asset first")
         payload = dict(request=spec.model_dump())
+        if spec.action=="repair":
+            saved = captions(spec.source)
+            if saved["cues"]:
+                payload["sheet"] = dict(cues=saved["cues"])
         if spec.action=="dub":
             sheet = get("sheet",spec.source)
             if sheet["revision"]!=spec.revision:

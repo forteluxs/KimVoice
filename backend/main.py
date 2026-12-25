@@ -11,6 +11,7 @@ from .config import ROOT, checkpoint, directory
 from .engine import OmniEngine
 from .video import bridge
 from .providers import Laras
+from .voxcpm2 import VoxCPM2
 
 
 def create_app(storage, engine, version, web=ROOT/"frontend/dist", video_url=None, providers=None):
@@ -55,8 +56,12 @@ class StudioServer(uvicorn.Server):
 def main():
     path = checkpoint()
     laras = os.getenv("KIMVOICE_LARAS_URL","http://127.0.0.1:8080")
+    providers = {"laras":Laras(laras)} if laras else {}
+    vox = VoxCPM2()
+    if vox.available():
+        providers["voxcpm2"] = vox
     app = create_app(directory("KIMVOICE_DATA","storage"), OmniEngine(path),path.name,
-                     providers={"laras":Laras(laras)} if laras else {},
+                     providers=providers,
                      video_url=os.getenv("KIMVIDGEN_URL","http://127.0.0.1:8765"))
     config = uvicorn.Config(app, host="127.0.0.1", port=int(os.getenv("KIMVOICE_PORT","7863")),
                             timeout_graceful_shutdown=10)

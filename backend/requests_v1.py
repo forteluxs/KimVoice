@@ -2,7 +2,7 @@
 import re
 from typing import Literal
 from pydantic import Field, model_validator
-from .domain import Name, Project, Record, Scene
+from .domain import Name, Project, Record, Scene, SpeechModel
 from .narration import Narration
 
 
@@ -25,7 +25,7 @@ def sentences(text):
 
 class Options(Record):
     title: Name = "KimVoice"
-    model: Literal["omnivoice","laras"] = "omnivoice"
+    model: SpeechModel = "omnivoice"
     voice_id: Name | None = None
     language: Literal["id","en","auto"] = "id"
     style: Narration = Narration.ORIGINAL

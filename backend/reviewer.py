@@ -32,7 +32,7 @@ class Reviewer:
     def select(self, index, path, retry):
         scene = self.project.scenes[index]
         report = self.inspect(scene,path)
-        if self.project.repair and report["flags"] and not scene.take and self.project.provider=="omnivoice":
+        if self.project.repair and report["flags"] and not scene.take and self.project.provider!="laras":
             original, before = path, report["flags"]
             # Each candidate keys the next take. Re-running the job reuses the same chain.
             candidate = path

@@ -7,7 +7,7 @@ from typing import Protocol
 import numpy as np
 import soundfile as sf
 
-from . import media_tools
+from . import media_tools, inspector
 from .audio import RATE
 from .captions import Cue, Sheet, ToolRequest, timed_chunks
 from .reviewer import Reviewer
@@ -95,7 +95,15 @@ class Workshop:
             wav = stage/"result.wav"
             meta = dict(duration=item["duration"],category="production",source=req.source,
                         name=f"{req.action} · {item['name']}"[:150],format="wav")
-            if req.action=="isolate":
+            extra = {}
+            if req.action=="inspect":
+                return {"inspection":inspector.process(source,stage,tick)}
+            if req.action=="repair":
+                meta["name"] = f"Auto Repair · {item['name']}"[:150]
+                report = inspector.process(source,stage,lambda i,n:tick(i,n*2),wav,set(req.repair_starts))
+                meta["repair"] = dict(changed=report["changed"],starts=req.repair_starts,rate=report["rate"])
+                extra["inspection"] = inspector.process(wav,stage,lambda i,n:tick(n+i,n*2))
+            elif req.action=="isolate":
                 self.separator.separate(source,wav,stage/"bed.wav",tick)
             elif req.action=="voiceswap":
                 meta["name"] = f"VoiceSwap · {item['name']}"[:150]
@@ -110,7 +118,7 @@ class Workshop:
                 if ext!="wav":
                     shutil.copyfile(source,wav)
                 meta["format"]=ext
-            if req.action in ("dub","voiceswap") and item.get("video"):
+            if req.action in ("dub","voiceswap","repair") and item.get("video"):
                 tick(98,100)
                 media_tools.mux(source.with_suffix(".video"),wav,stage/"result.mp4",item["duration"])
                 meta["format"]="mp4"
@@ -125,7 +133,7 @@ class Workshop:
             for path in stage.glob("result.*"):
                 path.replace(self.root/(key+path.suffix))
             records.append(("asset",key,meta))
-            if req.action=="dub":
+            if "sheet" in payload:
                 records.append(("sheet",key,payload["sheet"]))
             self.repo.insert_group(records)
-            return {"assets":[key,*outputs]}
+            return {"assets":[key,*outputs],**extra}

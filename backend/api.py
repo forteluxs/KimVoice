@@ -105,8 +105,8 @@ def install(app, root, engine, version, providers=None):
 
     @api.post("/takes")
     def takes(spec: Alternatives):
-        if spec.project.provider != "omnivoice":
-            raise HTTPException(422,"Take comparison requires OmniVoice")
+        if spec.project.provider == "laras":
+            raise HTTPException(422,"Take comparison requires OmniVoice or VoxCPM2")
         scene = spec.project.scenes[spec.only]
         if scene.voice:
             get("voice",scene.voice)
