@@ -47,6 +47,9 @@ export function Natural({p,patch,t}:{p:Project,patch:(v:Partial<Project>)=>void,
         <option value="asr">{t('Audio + Whisper lokal · lebih lambat','Audio + local Whisper · slower')}</option>
       </select>
     </label>
-    {p.quality&&p.quality!=='off'&&p.provider!=='laras'&&<label className="check"><input type="checkbox" checked={!!p.repair} onChange={e=>patch({repair:e.target.checked})}/>{t('Coba ulang sekali jika bermasalah','Retry flagged clips once')}</label>}
+    {p.quality&&p.quality!=='off'&&p.provider!=='laras'&&<label className="check"><input type="checkbox" checked={!!p.repair} onChange={e=>patch({repair:e.target.checked})}/>{t('Perbaiki segmen bermasalah','Retry flagged clips')}</label>}
+    {p.repair&&p.quality&&p.quality!=='off'&&p.provider!=='laras'&&<label>{t('Batas percobaan ulang per segmen','Retry limit per segment')}
+      <select value={p.retry_limit??1} onChange={e=>patch({retry_limit:Number(e.target.value)})}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select>
+      <small>{t('Take yang dipilih manual dipertahankan.','Manually selected takes are preserved.')}</small></label>}
   </div>
 }

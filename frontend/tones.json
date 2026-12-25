@@ -1,0 +1,15 @@
+{
+  "auto":["Otomatis","Auto"],
+  "neutral":["Netral","Neutral"],
+  "calm":["Tenang","Calm"],
+  "gentle":["Lembut","Gentle"],
+  "curious":["Penasaran","Curious"],
+  "happy":["Gembira","Happy","bahagia","senang"],
+  "sad":["Sedih","Sad"],
+  "angry":["Marah","Angry"],
+  "moved":["Haru","Moved","terharu"],
+  "serious":["Serius","Serious"],
+  "bright":["Ceria","Bright"],
+  "sigh":["Hela napas","Sigh"],
+  "laugh":["Tertawa","Laughter"]
+}

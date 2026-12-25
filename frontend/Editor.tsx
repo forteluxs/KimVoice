@@ -1,5 +1,8 @@
 import {useState} from 'react'
 import {readPresets,type Preset} from './presets'
+import {Dialogue} from './Dialogue'
+import {toneLabel} from './dialogue'
+import tones from './tones.json'
 import {Natural} from './Natural'
 import {Reading} from './Reading'
 import {Dictionary} from './Dictionary'
@@ -32,8 +35,6 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
     {voices.map(v=><option key={v.id} value={v.id} disabled={v.archived}>{v.favorite?'★ ':''}{v.name}{v.archived?t(' (arsip)',' (archived)'):''}</option>)}</>
   const pauseNames:Record<string,string>={comma:t('Koma','Comma'),period:t('Titik','Period'),
     question:t('Tanya','Question'),exclamation:t('Seru','Exclamation'),paragraph:t('Paragraf','Paragraph'),chapter:t('Bab','Chapter')}
-  const tones={neutral:t('Netral','Neutral'),calm:t('Tenang · tempo','Calm · speed'),bright:t('Ceria · tempo','Bright · speed'),
-    sigh:t('Hela napas','Sigh'),laugh:t('Tertawa','Laughter')}
   const fields={gain:t('Volume (dB)','Gain (dB)'),trim_start:t('Potong awal (ms)','Trim start (ms)'),trim_end:t('Potong akhir (ms)','Trim end (ms)')}
   const laras=p.provider==='laras'
   const compatible=p.language==='id'&&p.scenes.every(x=>!x.voice&&!x.take&&x.tone==='neutral')
@@ -45,6 +46,7 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
     <div className="workspace">
     <section>
       <div className="row spread"><h2>{t('Naskah','Script')}</h2><small>{p.scenes.length} {t('segmen','segments')} · {count} {t('karakter','characters')}</small></div>
+      {!laras&&<Dialogue p={p} voices={voices} t={t} patch={patch} select={select}/>}
       <div className="row toolbar">
         <button onClick={()=>{const scenes=p.scenes.flatMap(x=>split(x,commas))
         if(scenes.length!==p.scenes.length){patch({scenes});select(0)}}}>{t('Pisah per kalimat','Split sentences')}</button>
@@ -54,7 +56,9 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
         key={i} className={i===index?'selected':''} onFocus={()=>select(i)} onClick={()=>select(i)}>
         <div className="row">
           <b className="number">{String(i+1).padStart(2,'0')}</b>
-          <select disabled={laras} aria-label={t('Pembicara','Speaker')} value={x.voice||''} onChange={e=>change(i,{voice:e.target.value||null})}>{voiceOptions}</select>
+          {x.speaker&&<strong>{x.speaker}</strong>}
+          <small>{toneLabel(x.tone,t)}</small>
+          <select disabled={laras} aria-label={t('Pembicara','Speaker')} value={x.voice||''} onChange={e=>change(i,{voice:e.target.value||null,take:null})}>{voiceOptions}</select>
           <span className="grow"/>
           <button disabled={!i} aria-label={t('Naik','Up')} onClick={e=>{e.stopPropagation();move(i,i-1)}}>↑</button>
           <button disabled={i===p.scenes.length-1} aria-label={t('Turun','Down')} onClick={e=>{e.stopPropagation();move(i,i+1)}}>↓</button>
@@ -95,7 +99,7 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
       <p>{t('Pisah per kalimat untuk mengatur irama di akhir segmen. Centang Termasuk koma untuk jeda di tengah kalimat. Klik Dengar untuk mencoba gaya.','Split sentences to shape each ending. Select Include commas for mid-sentence pauses. Use Preview to hear the style.')}</p>
       <label>{t('Pembicara untuk semua segmen','Speaker for all segments')}
         <select disabled={laras} value={speaker} onChange={e=>setSpeaker(e.target.value)}>{voiceOptions}</select></label>
-      <button disabled={laras} onClick={()=>patch({scenes:p.scenes.map(x=>({...x,voice:speaker||null}))})}>{t('Terapkan ke semua','Apply to all')}</button>
+      <button disabled={laras} onClick={()=>patch({scenes:p.scenes.map(x=>({...x,voice:speaker||null,take:x.voice===(speaker||null)?x.take:null}))})}>{t('Terapkan ke semua','Apply to all')}</button>
       <div className="pair">
         <label>{t('Bahasa suara','Speech language')}<select disabled={laras} value={p.language} onChange={e=>patch({language:e.target.value})}>
           <option value="id">Indonesia</option><option value="en">English</option><option value="auto">Auto</option></select></label>
@@ -119,8 +123,8 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
       <label>{t('Bab','Chapter')}<input value={s.chapter} onChange={e=>change(index,{chapter:e.target.value})}/></label>
       {(s.direction||s.visual||s.rule)&&<details><summary>Storyboard</summary><p>{s.rule}</p><p>{s.visual}</p><p>{s.direction}</p></details>}
       <label>{t('Kecepatan','Speed')} · {s.speed.toFixed(2)}×<input type="range" min=".6" max="1.5" step=".01" value={s.speed} onChange={e=>change(index,{speed:+e.target.value})}/></label>
-      <label>{t('Ekspresi · eksperimen','Expression · experimental')}<select disabled={laras} value={s.tone} onChange={e=>change(index,{tone:e.target.value})}>
-        {Object.entries(tones).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <label>{t('Ekspresi · eksperimen','Expression · experimental')}<select disabled={laras} value={s.tone} onChange={e=>change(index,{tone:e.target.value,take:null})}>
+        {Object.keys(tones).map(key=><option key={key} value={key}>{toneLabel(key,t)}</option>)}</select></label>
       <details><summary>{t('Potong & volume','Trim & gain')}</summary>
         {(Object.keys(fields) as (keyof typeof fields)[]).map(k=><label key={k}>{fields[k]}<input type="number"
           min={k==='gain'?-24:0} max={k==='gain'?6:15000} value={s[k]} onChange={e=>change(index,{[k]:+e.target.value})}/></label>)}
@@ -133,7 +137,7 @@ export function Editor({hasLaras,submit,refreshKey,p,patch,voices,t,generate,sav
         <div className="pair">{Object.entries(p.pauses).map(([k,v])=><label key={k}>{pauseNames[k]}<input type="number" min="0" max="15000"
           value={v} onChange={e=>patch({pauses:{...p.pauses,[k]:+e.target.value}})}/></label>)}</div>
       </details>
-      <Dictionary language={p.language} values={p.dictionary} save={dictionary=>patch({dictionary})} t={t}/>
+      <Dictionary natural={!!p.natural} language={p.language} values={p.dictionary} save={dictionary=>patch({dictionary})} t={t}/>
     </aside></div>
   </>
 }

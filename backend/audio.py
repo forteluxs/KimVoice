@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .prosody import apply_contour
+from .captions import timestamp
 
 import numpy as np
 import soundfile as sf
@@ -37,13 +38,6 @@ def save(path, samples, rate):
     tmp = path.with_suffix(".tmp.wav")
     sf.write(tmp, x/max(1,float(np.max(abs(x)))/.97),rate)
     tmp.replace(path)
-
-
-def timestamp(ms):
-    seconds, frac = divmod(ms,1000)
-    minutes, s = divmod(seconds,60)
-    h, m = divmod(minutes,60)
-    return f"{h:02}:{m:02}:{s:02},{frac:03}"
 
 
 def mix(project, tracks, base):

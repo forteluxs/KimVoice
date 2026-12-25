@@ -7,6 +7,7 @@ import {Editor} from './Editor'
 import {Voices} from './Library'
 import {Comparison} from './Training'
 import {Player} from './Player'
+import {AudioTools} from './AudioTools'
 import {Developer} from './Developer'
 import {Dashboard} from './Dashboard'
 import {Projects} from './Projects'
@@ -24,7 +25,9 @@ function App(){
   const t=(id:string,en:string)=>english?en:id
   const [light,theme]=useState(localStorage.theme==='light')
   const [page,go]=useState('home')
+  const [toolJob,setToolJob]=useState('')
   const [draft,setDraft]=useState(initial)
+  const [editorVersion,resetEditor]=useState(0)
   const {project:p,stamp}=draft
   const [lib,library]=useState<Library>({voices:[],projects:[],adapters:[],loaded:false,rate:24000,model:''})
   const [video,setVideo]=useState<string|null>(null)
@@ -43,11 +46,12 @@ function App(){
     ['voices','M4 10v4M8 6v12M12 3v18M16 7v10M20 9v6',t('Pustaka suara','Voice library')],
     ['projects','M3 6h7l2 3h9v11H3Z',t('Proyek','Projects')],
     ['jobs','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2',t('Antrean & riwayat','Queue & history')],
+    ['tools','M3 9v6m4-10v14M12 2v20M17 6v12m4-9v6',t('Studio audio','Audio studio')],
     ['developer','M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18','Developer'],
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
   ]
   const kindNames:Record<string,string>={
-    comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
+    tool:t('Alat audio','Audio tool'),comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
     render:t('Sintesis','Synthesis'),load:t('Muat model','Load model'),release:t('Lepas model','Unload model')
   }
   const states:Record<string,string>={running:t('Diproses','Running'),queued:t('Menunggu','Queued'),stopping:t('Menghentikan','Stopping'),done:t('Selesai','Done'),failed:t('Gagal','Failed'),cancelled:t('Dibatalkan','Cancelled')}
@@ -82,6 +86,7 @@ function App(){
   function patch(change:Partial<Project>){setDraft(d=>({...d,project:{...d.project,...change}}))}
   function open(project:Project,stamp?:Stamp){
     if(p.scenes.some(s=>s.text)&&!window.confirm(t('Ganti draf aktif? Simpan dulu jika perlu.','Replace current draft? Save first if needed.')))return
+    resetEditor(v=>v+1)
     pending.current='';setFocus('');setDraft({project,stamp});go('edit');play(undefined);notify('')
   }
   async function load(item:Stamp){
@@ -118,7 +123,7 @@ function App(){
     <nav>
       <div className="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"><path d="M4 16v5m7-12v18m7-23v28m7-21v14m7-11v7"/></svg>KimVoice</div>
       <small>{t('Ruang kerja','Workspace')}</small>
-      {tabs.map(([id,path,name])=><button key={id} aria-current={id===page?'page':undefined} className={id===page?'active':''} onClick={()=>go(id)}>
+      {tabs.map(([id,path,name])=><button key={id} aria-current={id===page?'page':undefined} className={id===page?'active':''} onClick={()=>{if(id==="tools")setToolJob("");go(id)}}>
         <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>{name}
         {id==='jobs'&&active.length>0&&<b>{active.length}</b>}</button>)}
       {video&&<a href={video} target="_blank" rel="noreferrer">KimvidGen ↗</a>}
@@ -133,7 +138,7 @@ function App(){
       {message&&<div role="alert" className="row notice"><span className="grow">{message}</span><button onClick={()=>notify('')}>×</button></div>}
       {current&&page!=='jobs'&&<button className="status" onClick={()=>go('jobs')}>{current.title} · {states[current.state]} · {current.progress}/{current.total}</button>}
       {page==='home'&&<Dashboard lib={lib} jobs={jobs} t={t} go={go} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
-      {page==='edit'&&<Editor hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={stamp?.id} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
+      {page==='edit'&&<Editor hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={editorVersion} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
       {page==='voices'&&<Voices refresh={refresh} library={lib} t={t} submit={submit} useVoice={voice=>{patch({provider:"omnivoice",scenes:p.scenes.map(x=>({...x,voice}))});go('edit')}}/>}
       {page==='projects'&&<Projects items={lib.projects} video={video} t={t} open={open} load={load}/>}
       {page==='jobs'&&<section><h2>{t('Antrean & riwayat','Queue & history')}</h2>
@@ -145,6 +150,10 @@ function App(){
           {j.state==='done'&&['render','takes'].includes(j.kind)&&<>
             <button onClick={async()=>open((await api<Render>('jobs/'+j.id)).payload.project)}>{t('Salin naskah','Copy script')}</button>
             {j.kind==='render'&&<button className="primary" onClick={()=>listen(j.id)}>▶ {t('Buka hasil','Open result')}</button>}</>}
+          {j.state==='done'&&j.kind==='tool'&&<button onClick={()=>{setToolJob(j.id);go('tools')}}>{t('Buka di Studio audio','Open in Audio studio')}</button>}
+          {j.state==='done'&&j.kind==='render'&&<button onClick={async()=>{
+            await api('assets/render/'+j.id,{});setToolJob('');go('tools')
+          }}>{t('Salin ke pustaka aset','Copy to asset library')}</button>}
           {j.state==='done'&&['voice','training'].includes(j.kind)&&<button onClick={()=>go('voices')}>{t('Lihat profil','Library')}</button>}
           </div>
           {j.kind==='comparison'&&j.state==='done'&&<Comparison id={j.id} t={t}/>}
@@ -152,6 +161,7 @@ function App(){
           {active.includes(j)&&<progress max={j.total} value={j.progress}/>}
           {j.error&&<p role="alert">{j.error}</p>}
         </article>)}</section>}
+      {page==='tools'&&<AudioTools t={t} jobs={jobs} voices={lib.voices} target={toolJob}/>}
       {page==='developer'&&<Developer lib={lib} t={t} listen={listen}/>}
       {page==='settings'&&<section><h2>OmniVoice · CPU</h2><p>{lib.model} · {lib.rate} Hz · {lib.loaded?t('Aktif','Loaded'):t('Siaga','Standby')}</p>
         <div className="row"><strong>{t('Statistik','Dashboard')}</strong>

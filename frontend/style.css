@@ -189,3 +189,33 @@ main.playing:has(footer.expanded){padding-bottom:min(84dvh,560px)}
 .layer strong{overflow-wrap:anywhere}
 .masterbox audio,.masterbox input,.natural input{max-width:100%}
 .masterbox .row>*{min-width:0;max-width:100%}
+nav{overflow:auto}
+.lab h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em;font-weight:650}
+.labgrid{display:grid;grid-template-columns:minmax(220px,29%) minmax(0,1fr);gap:18px;align-items:start;margin-top:16px}
+.station,.assetList,.cueList{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.lab .panel{grid-template-columns:minmax(0,1fr)}
+.assetList{gap:5px;max-height:58vh;overflow:auto}
+.assetList button{justify-content:space-between;text-align:left;overflow-wrap:anywhere}
+.lab .toolbar select{width:auto}
+.importAudio{position:relative;background:var(--accent);color:var(--bg);padding:11px 17px;border-radius:12px;cursor:pointer;font-weight:650}
+.importAudio input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.importAudio:focus-within{outline:2px solid var(--hot)}
+.toolset{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.toolset button{min-height:48px}
+.labempty{padding:clamp(24px,7vw,88px);background:linear-gradient(132deg,var(--tint),var(--panel) 80%);text-align:center}
+.lab fieldset{min-width:0}
+.cueList{max-height:50vh;overflow:auto;margin-top:14px}
+.cue{border-left:3px solid var(--accent);padding-left:10px}
+.cue .row{margin-bottom:7px}
+.cue label{flex:1;min-width:70px}
+.cue input{padding:6px}
+@media(max-width:940px){.labgrid{grid-template-columns:minmax(0,1fr)}.assetList{max-height:180px}.toolset{grid-template-columns:repeat(2,1fr)}}
+
+.dialogue {margin:12px 0 18px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--panel)}
+.dialogue>summary {color:var(--accent);font-weight:650}
+.dialogue[open]>*+* {margin-top:12px}
+.dialogue fieldset {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));min-width:0}
+.dialogue fieldset small {grid-column:1/-1}
+.dialogue label,.dialogue select {min-width:0;overflow-wrap:anywhere}
+.dialogue textarea {width:100%;line-height:1.6}
+.dialogue [role=alert] {color:var(--hot)}

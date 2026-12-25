@@ -8,7 +8,10 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from .http_limits import uploaded_bytes
-from . import audio, studio_routes
+from . import audio, studio_routes, tool_routes
+from .config import directory
+from .separation import VocalSeparator
+from .workshop import Workshop
 from .developer import Developer
 from .public import public_routes
 from .domain import Alternatives, Comparison, Dataset, Key, ProfileEdit, Project, Remix, Render, Selection, Training, Voice, uid
@@ -24,7 +27,15 @@ def install(app, root, engine, version, providers=None):
     production = Production(root,db,engine,version,providers)
     dev = Developer(db)
     app.middleware("http")(dev.monitor)
-    queue = Queue(db,production.execute)
+    weights = directory("KIMVOICE_MODELS","models")/"hdemucs_high_trained.pt"
+    workshop = Workshop(root,db,engine,VocalSeparator(weights),production.clip)
+
+    def execute(kind,key,payload,tick):
+        if kind=="tool":
+            return workshop.execute(key,payload,tick)
+        return production.execute(kind,key,payload,tick)
+
+    queue = Queue(db,execute)
 
     closing = asyncio.Event()
 
@@ -81,8 +92,8 @@ def install(app, root, engine, version, providers=None):
         return get("voice",key)
 
     @api.get("/dictionary")
-    def dictionary(language: Literal["id", "en", "auto"]="id"):
-        return defaults(language)
+    def dictionary(language: Literal["id", "en", "auto"]="id", natural: bool=False):
+        return defaults(language,natural)
 
     @api.post("/preview")
     def preview(spec: Selection):
@@ -234,6 +245,7 @@ def install(app, root, engine, version, providers=None):
                     pass
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
+    api.include_router(tool_routes.routes(root,db,get,queue,weights))
     api.include_router(studio_routes.routes(root,db,get,queue))
     app.include_router(api)
     app.include_router(dev.router())

@@ -52,10 +52,22 @@ class OmniEngine:
         prompt.save(str(dest))
         return prompt.ref_text
 
-    def transcribe(self, path):
+    def _asr(self):
         model = self.model if self.loaded else self.load()
         if model._asr_pipe is None:
             model.load_asr_model()
+        return model
+
+    def segments(self, samples, rate, language):
+        options = {"task":"transcribe"}
+        if language!="auto":
+            options["language"] = language
+        result = self._asr()._asr_pipe({"array":samples,"sampling_rate":rate},
+            return_timestamps=True,generate_kwargs=options)
+        return result["chunks"]
+
+    def transcribe(self, path):
+        model = self._asr()
         import soundfile as sf
         if sf.info(path).duration >= 30:
             return model._asr_pipe(str(path),return_timestamps=True)["text"].strip()

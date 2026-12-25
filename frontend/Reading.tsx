@@ -1,8 +1,9 @@
 import {useEffect,useRef,useState} from 'react'
+import {toneLabel} from './dialogue'
 import {api,media} from './api'
 import type {Project,Scene,Translate} from './model'
 
-type Preview={intent:string,text:string,speed:number,gap:number,takes:{file:string,take:string|null}[]}
+type Preview={tone:string,intent:string,text:string,speed:number,gap:number,takes:{file:string,take:string|null}[]}
 type Props={project:Project,index:number,change:(data:Partial<Scene>)=>void,t:Translate,
   submit:(request:Promise<string>)=>void,refreshKey:string,busy:boolean}
 
@@ -45,7 +46,8 @@ export function Reading({project,index,change,t,submit,refreshKey,busy}:Props){
   return <div className="reading">
     <div className="row spread"><strong>{t('Teks yang dibaca','Spoken text')}</strong>
       {preview&&<small>{preview.speed}× · {t('Jeda','Pause')} {preview.gap} ms</small>}</div>
-    {project.natural&&preview&&<small>{t('Nuansa','Tone')} · {t(({question:'Pertanyaan',reflective:'Renungan',upbeat:'Ceria',emphasis:'Penegasan',neutral:'Netral'} as Record<string,string>)[preview.intent],preview.intent)}</small>}
+    {s.tone==='auto'&&preview&&<small>{t('Ekspresi','Expression')} · {toneLabel(preview.tone,t)}</small>}
+    {project.natural&&s.tone==='neutral'&&preview&&<small>{t('Nuansa','Tone')} · {t(({question:'Pertanyaan',reflective:'Renungan',upbeat:'Ceria',emphasis:'Penegasan',neutral:'Netral'} as Record<string,string>)[preview.intent],preview.intent)}</small>}
     {error?<p role="alert">{error}</p>:<p dir="auto">{preview?.text||t('Isi naskah untuk melihat cara baca.','Enter text to preview the reading.')}</p>}
     {manual||s.reading!=null?
       <><textarea ref={spelling} aria-label={t('Cara baca','Reading')} rows={3} value={s.reading??''} maxLength={2000}

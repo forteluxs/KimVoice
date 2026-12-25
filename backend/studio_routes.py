@@ -50,18 +50,6 @@ def routes(root, db, get, queue):
             raise HTTPException(422,"Maximum 2000 segments")
         return scenes
 
-    @api.post("/assets")
-    def upload(file: UploadFile=File()):
-        key = uid()
-        duration = decode(file,root/f"{key}.wav",600,.05)
-        asset = dict(name=Path(file.filename or "Audio").name[:120],duration=duration)
-        db.put("asset",key,asset)
-        return dict(id=key,**asset)
-
-    @api.get("/assets")
-    def assets():
-        return db.items("asset")
-
     @api.post("/jobs/{key}/master")
     def export(key: Key, settings: Master):
         source = get("job",key)

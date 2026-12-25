@@ -75,12 +75,21 @@ class SQLite:
                 AND json_array_length(body,'$.result.timeline')>0
                 ORDER BY rowid DESC LIMIT 20""",(quality,provider)).fetchall()
 
+    def insert_group(self, records):
+        # Publish related assets and captions together, or none on conflict.
+        with self.connect() as db:
+            try:
+                db.executemany("INSERT INTO docs VALUES(?,?,1,?)",
+                               [(kind,key,json.dumps(body,ensure_ascii=False)) for kind,key,body in records])
+            except sqlite3.IntegrityError as exc:
+                raise Conflict("Data sudah ada / Reload before saving") from exc
+
     def put(self, kind, key, body, revision=None):
+        if revision is None:
+            self.insert_group([(kind,key,body)])
+            return 1
         data = json.dumps(body,ensure_ascii=False)
         with self.connect() as db:
-            if revision is None:
-                db.execute("INSERT INTO docs VALUES(?,?,1,?)",(kind,key,data))
-                return 1
             result = db.execute("UPDATE docs SET body=?,revision=revision+1 WHERE kind=? AND id=? AND revision=?",
                                 (data,kind,key,revision))
             if not result.rowcount:

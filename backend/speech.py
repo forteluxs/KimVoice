@@ -43,8 +43,10 @@ def quantity(m):
     return words + (" rupiah" if m["rp"] else "") + (" persen" if m["percent"] else "")
 
 
-def defaults(language):
-    return {**SYMBOLS, **(INDONESIAN if language=="id" else {})}
+def defaults(language, natural=False):
+    if language != "id":
+        return dict(SYMBOLS)
+    return {**SYMBOLS, **INDONESIAN, **(CONTEXT if natural else {})}
 
 
 @lru_cache(maxsize=24)
@@ -58,6 +60,13 @@ def rules(entries):
 
 
 CONTEXT = {
+    "membeli apel":"mêmbêli apél", "kebun apel":"kêbun apél",
+    "apel siang":"apèl siang", "apel sore":"apèl soré",
+    "teras depan":"téras dêpan",
+    "seret kursi":"sérét kursi", "rezeki seret":"rêzêki sêrêt",
+    "الحمد لله":"Alhamdulillah", "الْحَمْدُ لِلَّهِ":"Alhamdulillah", "إن شاء الله":"insya Allah",
+    "سبحان الله":"subhanallah", "رضي الله عنه":"radhiyallahu anhu",
+    "Al-Fatihah":"Al Fatihah", "At-Taubah":"At Taubah", "Al-Hadid":"Al Hadid",
     "makan apel":"makan apél", "jus apel":"jus apél", "pohon apel":"pohon apél",
     "upacara apel":"upacara apèl", "mengikuti apel":"mengikuti apèl",
     "pejabat teras":"pejabat têras", "di teras":"di téras",
@@ -68,11 +77,12 @@ CONTEXT = {
 
 
 def normalize(text, dictionary, language, natural=False):
-    extra = {}
+    standard = defaults(language,natural)
     if natural and language=="id":
         protected = {key.casefold() for key in dictionary}
-        extra = {k:v for k,v in CONTEXT.items() if not protected.intersection(k.split())}
-    entries = (*defaults(language).items(), *extra.items(), *dictionary.items())
+        # A per-word override also outranks built-in multi-word phrases.
+        standard = {k:v for k,v in standard.items() if not protected.intersection(k.casefold().split())}
+    entries = (*standard.items(), *dictionary.items())
     pattern, pairs = rules(entries)
     text = pattern.sub(lambda m: pairs.get(m[0].casefold(), m[0]), text)
     if language == "id":

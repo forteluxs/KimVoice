@@ -3,18 +3,18 @@ import {api} from './api'
 import type {Project,Translate} from './model'
 
 type Rules=Project['dictionary']
-type Props={language:string,values:Rules,save:(next:Rules)=>void,t:Translate}
+type Props={natural:boolean,language:string,values:Rules,save:(next:Rules)=>void,t:Translate}
 
-export function Dictionary({language,values,save,t}:Props){
+export function Dictionary({natural,language,values,save,t}:Props){
   const [defaults,setDefaults]=useState<Rules>({})
   const [word,setWord]=useState('')
   const [say,setSay]=useState('')
   const [query,search]=useState('')
   useEffect(()=>{
     let live=true
-    void api<Rules>('dictionary?language='+language).then(rows=>{if(live)setDefaults(rows)})
+    void api<Rules>('dictionary?language='+language+'&natural='+natural).then(rows=>{if(live)setDefaults(rows)})
     return ()=>{live=false}
-  },[language])
+  },[language,natural])
   const matches=(k:string)=>k.toLowerCase().includes(query.toLowerCase())
   const custom=(k:string)=>Object.keys(values).find(x=>x.toLowerCase()===k.toLowerCase())
   function store(){
@@ -26,8 +26,8 @@ export function Dictionary({language,values,save,t}:Props){
     setWord('');setSay('');search('')
   }
   return <details><summary>{t('Kamus pelafalan','Pronunciation')} · {Object.keys(values).length}</summary>
-    <p>{t('Frasa terpanjang dipakai lebih dulu. Coba e, é, atau è lalu dengarkan hasilnya. Subtitle tetap asli.',
-      'Longest phrase first. Try e, é, or è and listen. Subtitles keep the original spelling.')}</p>
+    <p>{t('Frasa terpanjang dipakai lebih dulu. Coba e, é, è, atau ê lalu dengarkan hasilnya. Subtitle tetap asli.',
+      'Longest phrase first. Try e, é, è, or ê and listen. Subtitles keep the original spelling.')}</p>
     <label>{t('Kata atau frasa','Word or phrase')}<input maxLength={150} placeholder="buah apel" dir="auto" value={word} onChange={e=>setWord(e.target.value)}/></label>
     <label>{t('Dibaca','Read as')}<input maxLength={150} placeholder="buah apél" value={say} onChange={e=>setSay(e.target.value)}/></label>
     <button disabled={!word.trim()||!say.trim()} onClick={store}>{custom(word.trim())?t('Perbarui','Update'):t('Simpan aturan','Save rule')}</button>

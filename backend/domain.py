@@ -1,5 +1,6 @@
 """Project contracts and deterministic speech planning. No model or I/O."""
 from .speech import normalize
+from .expression import Tone, EXPRESSIONS, resolve, expression_curve
 from .intelligence import intent, PACE
 from .narration import Narration, STYLES, CURIOUS, contour
 from typing import Annotated, Literal, Protocol
@@ -60,7 +61,8 @@ class Scene(MixSettings):
     voice: Key | None = None
     chapter: Name = "01"
     speed: float = Field(1.0, ge=.6, le=1.5)
-    tone: Literal["neutral", "calm", "bright", "sigh", "laugh"] = "neutral"
+    tone: Tone = "neutral"
+    speaker: Name | None = None
     take: Key | None = None
     paragraph: bool = False
 
@@ -84,6 +86,7 @@ class Project(Record):
     natural: bool = False
     quality: Literal["off","audio","asr"] = "off"
     repair: bool = False
+    retry_limit: int = Field(1, ge=1, le=3)
     contextual: bool = False
     curious_questions: bool = False
     pauses: Pauses = Field(default_factory=Pauses)
@@ -109,6 +112,10 @@ class Project(Record):
         if scene.paragraph:
             return p.paragraph
         gap = self.sentence_gap(index)
+        following = self.scenes[index+1]
+        if scene.speaker and following.speaker and scene.speaker != following.speaker and gap:
+            # Dialogue keeps a shorter turn boundary than standalone narration.
+            return min(gap, round(p.period*.9 if ending(scene)=="?" else p.period*.7))
         if self.natural and gap and ending(scene) not in (",",";",":","—"):
             if short_question(self.scenes[index+1]):
                 gap = max(gap,p.question)
@@ -136,10 +143,13 @@ class Project(Record):
         return self.curious_questions and self.language == "id" and short_question(scene)
 
     def intonation(self, scene):
+        tone = resolve(scene.tone,scene.text)
+        if tone in EXPRESSIONS:
+            return expression_curve(tone,ending(scene)=="?")
         if self.use_curious(scene):
             return CURIOUS
         style = STYLES.get(self.narration)
-        if self.natural and scene.tone=="neutral":
+        if self.natural and tone=="neutral":
             mood = intent(scene.text)
             mark = {"question":"?","emphasis":"!","reflective":"…","upbeat":":"}.get(mood,ending(scene))
             if mark=="?" and short_question(scene):
@@ -157,11 +167,14 @@ class Project(Record):
     def speech(self, scene):
         text = scene.reading or normalize(scene.text, self.dictionary, self.language, self.natural)
         question_speed = .86 if self.contextual and short_question(scene) else .92
+        tone = resolve(scene.tone,scene.text)
         prefix, ratio = {
             "neutral": ("", 1), "calm": ("", .9), "bright": ("", 1.08),
             "sigh": ("[sigh] ", 1), "laugh": ("[laughter] ", 1),
-        }[scene.tone]
-        if self.natural and scene.tone=="neutral":
+        }.get(tone, ("", 1))
+        if tone in EXPRESSIONS:
+            ratio = EXPRESSIONS[tone][0]
+        if self.natural and tone=="neutral":
             ratio *= PACE[intent(scene.text)]
         return dict(text=prefix+text, speed=round(scene.speed*ratio*(question_speed if ending(scene)=="?" else 1), 3),
                     language=None if self.language=="auto" else self.language, num_step=self.steps)

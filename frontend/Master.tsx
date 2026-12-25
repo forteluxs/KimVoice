@@ -2,12 +2,13 @@ import {useEffect,useState} from 'react'
 import {api,media} from './api'
 import type {Render,Translate} from './model'
 
-type Asset={id:string,name:string,duration:number}
+type Asset={archived?:boolean,id:string,name:string,duration:number}
 type Layer={asset:string,kind:'music'|'effect',start:number,length:number,fade_in:number,fade_out:number,gain:number,loop:boolean}
 export type Settings={voice_gain:number,duck:number,layers:Layer[]}
-export type Check={index:number,flags:string[],heard:string|null,pitch:number|null,peak:number,replaced?:boolean}
+export type Check={index:number,flags:string[],heard:string|null,pitch:number|null,peak:number,baseline?:number|null,retries?:number,replaced?:boolean}
 const flags:Record<string,[string,string]>={
   silence:['Hening','Silence'],peak:['Potensi clipping','Possible clipping'],drift:['Nada berbeda','Pitch drift'],
+  truncated:['Akhir kata mungkin terpotong','Possible clipped word ending'],
   missing:['Kata hilang','Omission'],repeat:['Pengulangan','Repetition'],extra:['Kata ekstra','Extra words'],mismatch:['Kata berbeda','Mismatch']
 }
 export function Review({record,t,jump}:{record:Render,t:Translate,jump:(i:number)=>void}){
@@ -18,6 +19,8 @@ export function Review({record,t,jump}:{record:Render,t:Translate,jump:(i:number
     {checks.map((c,i)=><div key={c.index} className="row">
       <button onClick={()=>jump(i)}>#{c.index+1} · {c.pitch??'–'} Hz · {c.peak.toFixed(2)} peak</button>
       <span>{c.flags.map(f=>flags[f]?t(...flags[f]):f).join(', ')||'✓'}</span>
+      {c.baseline!=null&&<small>{t('Acuan','Baseline')} {c.baseline.toFixed(1)} Hz</small>}
+      {c.retries!=null&&<small>{t('Ulang','Retries')} × {c.retries}</small>}
       {c.replaced!==undefined&&<small>{c.replaced?t('Take baru','New take'):t('Take awal dipertahankan','Original retained')}</small>}
       {c.heard&&<small>Whisper · {c.heard}</small>}
     </div>)}
@@ -63,7 +66,7 @@ export function Master({record,t,submit,busy,at}:{record:Render,t:Translate,subm
       }}/></label>
       <select aria-label={t('Pustaka audio','Audio library')} value={selected} onChange={e=>select(e.target.value)}>
         <option value="">{t('Pilih audio','Select audio')}</option>
-        {assets.map(a=><option key={a.id} value={a.id}>{a.name} · {a.duration/1000}s</option>)}
+        {assets.filter(a=>!a.archived).map(a=><option key={a.id} value={a.id}>{a.name} · {a.duration/1000}s</option>)}
       </select>
       {asset&&<audio controls preload="none" src={media(asset.id)}/>}
       <button disabled={!asset||layers.length>=16} onClick={()=>add('music')}>＋ {t('Musik','Music')}</button>

@@ -49,6 +49,8 @@ def review(stats, expected, heard, baseline):
         flags.append("drift")
     if heard is not None:
         target, actual = words(expected), words(heard)
+        if target and actual and len(actual[-1])>=2 and target[-1]!=actual[-1] and target[-1].startswith(actual[-1]):
+            flags.append("truncated")
         for tag,i,j,k,l in SequenceMatcher(None,target,actual,autojunk=False).get_opcodes():
             if tag=="delete":
                 flags.append("missing")

@@ -5,8 +5,10 @@ from pathlib import Path
 from typing import Protocol
 
 from . import audio, mastering
+from .analysis_audio import measure
 from .reviewer import Reviewer
 from .intelligence import intent
+from .expression import resolve
 from .domain import Comparison, Engine, Render, Training, Voice
 from .domain import Alternatives, uid
 from .training import TrainingStudio, Library
@@ -120,7 +122,7 @@ class Production:
                 if (self.files/f"{key}.wav").is_file():
                     take = json.loads(variant)[-1]
                     takes.setdefault(take, dict(take=take, file=key))
-        return dict(**project.speech(scene), intent=intent(scene.text), gap=project.gap(index), takes=list(takes.values()))
+        return dict(**project.speech(scene), intent=intent(scene.text), tone=resolve(scene.tone,scene.text), gap=project.gap(index), takes=list(takes.values()))
 
     def clip(self, project, scene, force=False):
         signature, *legacy = self.identities(project, scene)
@@ -153,7 +155,13 @@ class Production:
             clips = {t["index"]: self.files/f"{t['clip']}.wav" for t in timeline}
         project = spec.project
         indices = range(len(project.scenes)) if spec.only is None else [spec.only]
-        reviewer = Reviewer(project, lambda path: self.engine.transcribe(path))
+        def reference_pitch(voice):
+            reference = self.files/f"{voice}.wav"
+            if reference.is_file():
+                return measure(reference)["pitch"]
+            return None
+
+        reviewer = Reviewer(project, lambda path: self.engine.transcribe(path), reference_pitch)
 
         def tracks():
             for n, index in enumerate(indices):

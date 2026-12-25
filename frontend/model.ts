@@ -2,7 +2,7 @@ export type Voice = {revision:number,notes?:string,category?:string,favorite?:bo
 export type ProjectRef = {id:string,title:string,revision:number}
 export type Library = {providers?:string[],voices:Voice[],adapters:{id:string,name:string,loss:number,samples:string[],steps:number,language:string,base:string,seconds?:number,rank?:number,learning_rate?:number,seed?:number}[],projects:ProjectRef[],model:string,loaded:boolean,rate:number}
 export type Scene = {
-  reading?:string|null,visual?:string, direction?:string, rule?:string,
+  speaker?:string|null,reading?:string|null,visual?:string, direction?:string, rule?:string,
   text:string, chapter:string, voice:string|null, speed:number, pause:number|null,
   paragraph:boolean, gain:number, trim_start:number,trim_end:number,tone:string,take:string|null
 }
@@ -12,7 +12,7 @@ export const narrations = {
   motivation:['Motivasi','Motivational'],audiobook:['Buku audio','Audiobook']
 } as const
 export type Project = {
-  natural?:boolean,quality?:'off'|'audio'|'asr',repair?:boolean,
+  natural?:boolean,quality?:'off'|'audio'|'asr',repair?:boolean,retry_limit?:number,
   provider?:'omnivoice'|'laras',
   narration?:keyof typeof narrations,
   curious_questions?:boolean,contextual?:boolean,title:string,language:string, steps:number, enhance:boolean,
