@@ -22,6 +22,17 @@ class Jobs(unittest.TestCase):
             time.sleep(.02)
         self.fail(item)
 
+    def test_private_input_not_in_job_errors(self):
+        def execute(*args):
+            raise RuntimeError("secret transcript")
+        queue = Queue(self.repo,execute)
+        self.addCleanup(queue.close)
+        with self.assertLogs(level="ERROR") as log:
+            queue.start()
+            job = self.wait(queue.submit("evaluation","Test",{}),"failed")
+        self.assertIn("RuntimeError",job["error"])
+        self.assertNotIn("secret transcript",job["error"]+str(log.output))
+
     def test_serial_and_cancel(self):
         first = Event()
         unblock = Event()

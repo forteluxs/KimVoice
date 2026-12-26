@@ -69,7 +69,10 @@ def process(source, output, request):
         ffmpeg("-i",source,"-map_metadata",-1,"-c:a",FORMATS[request.format],output)
         return
     if request.action=="enhance":
-        filters = f"highpass=f=70,afftdn=nr={request.reduction}:nf=-40,loudnorm=I=-16:TP=-1.5:LRA=11"
+        cleanup = "adeclick=t=6:m=s," if request.adaptive else ""
+        tracking = ":tn=1:gs=5" if request.adaptive else ""
+        filters = (f"{cleanup}highpass=f=70,afftdn=nr={request.reduction}:nf=-40{tracking},"
+                   "loudnorm=I=-16:TP=-1.5:LRA=11")
     else:
         ratio = 2**(request.semitones/12)
         formant = "preserved" if request.preserve_formants else "shifted"

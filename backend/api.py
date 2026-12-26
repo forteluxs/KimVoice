@@ -1,6 +1,7 @@
 """Local KimVoice HTTP endpoints."""
 import asyncio
 from contextlib import asynccontextmanager
+from functools import partial
 import json
 from typing import Literal
 
@@ -14,11 +15,21 @@ from .openvoice_adapter import OpenVoice
 from .voiceswap import VoiceSwap
 from .separation import VocalSeparator
 from .workshop import Workshop
-from . import transcript_routes, transcript_sources
+from . import transcript_routes, transcript_sources, review_routes
+from .transcript_review import Review
+from .local_writer import LocalWriter
+from .diarization import WeSpeaker
+from .evaluation import routes as evaluation_routes
+from .evaluation.runner import Evaluator
+from .evaluation.performance import Benchmark
+from .evaluation.acoustic import dnsmos, delivery, session
+from .audio_chat import AudioChat
+from .sound_context import sound_events
+from .evaluation import phonemes
 from .transcription import Transcriber
 from .developer import Developer
 from .public import public_routes
-from .domain import Alternatives, Comparison, Dataset, Key, ProfileEdit, Project, Remix, Render, Selection, Training, Voice, uid
+from .domain import Scene, Alternatives, Comparison, Dataset, Key, ProfileEdit, Project, Remix, Render, Selection, Training, Voice, uid
 from .speech import defaults
 from .jobs import Queue
 from .service import Production
@@ -38,7 +49,34 @@ def install(app, root, engine, version, providers=None):
 
     transcriber = Transcriber(root,engine,transcript_sources.youtube)
 
+    folder = directory("KIMVOICE_MODELS","models")/"transcripts"
+    evaluation_models = folder.parent/"evaluation"
+    speaker = WeSpeaker(folder/"voxceleb_resnet34.onnx")
+    evaluator = Evaluator(root,engine,partial(dnsmos,evaluation_models/"dnsmos.onnx"),
+                          speaker.signature,Benchmark(root,production.provider),
+                          partial(phonemes.evaluate,evaluation_models),
+                          partial(delivery,evaluation_models/"e2v_base.int8-web.onnx"))
+    writer = LocalWriter(folder/"Qwen3-1.7B-Q8_0.gguf")
+
+    def speak(text,language):
+        scene = Scene(text=text[:2000])
+        project = Project(title="Audio chat",scenes=[scene],language=language)
+        return production.clip(project,scene).stem
+
+    chat = AudioChat(root,engine,writer,partial(sound_events,evaluation_models),speak)
+    review = Review(db,root,speaker,writer,chat)
+
+    def clear_evaluation_models():
+        session.cache_clear()
+        phonemes.load.cache_clear()
+
     def execute(kind,key,payload,tick):
+        if kind=="release":
+            clear_evaluation_models()
+        if kind=="evaluation":
+            return evaluator.run(payload,tick)
+        if kind=="analysis":
+            return review.run(payload,tick)
         if kind=="transcript":
             return transcriber.run(payload,tick)
         if kind=="tool":
@@ -66,6 +104,7 @@ def install(app, root, engine, version, providers=None):
         finally:
             begin_shutdown()
             await asyncio.to_thread(queue.close)
+            clear_evaluation_models()
             engine.release()
             try:
                 await asyncio.wait_for(dev.events.join(), timeout=3)
@@ -255,6 +294,8 @@ def install(app, root, engine, version, providers=None):
                     pass
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
+    api.include_router(evaluation_routes.routes(queue,get))
+    api.include_router(review_routes.routes(review,queue,get))
     api.include_router(transcript_routes.routes(root,queue,get))
     api.include_router(tool_routes.routes(root,db,get,queue,weights,provider.available))
     api.include_router(studio_routes.routes(root,db,get,queue))

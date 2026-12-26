@@ -33,6 +33,8 @@ OmniVoice diperlukan saat server mulai. Whisper digunakan untuk transkripsi dan 
 
 | Fitur | Panduan |
 | --- | --- |
+| Evaluasi suara, benchmark TTS dan tanya audio | [Panduan](docs/P12.md) · `bash setup-evaluation.sh` setelah setup transkrip · [Audit](docs/AUDIT-P12.md) |
+| Analisis transkrip, pembicara, terjemahan dan draf konten | [Panduan](docs/P11.md) · `bash setup-transcripts.sh` |
 | VoxCPM2, Voice Inspector dan Auto Repair | [Panduan](docs/P9.md) · `bash setup-voxcpm2.sh` untuk VoxCPM2 |
 | VoiceSwap dengan OpenVoice V2 | [Panduan](docs/P8.md) · `bash setup-voiceswap.sh` |
 | Dialog dan pemeriksaan suara | [Panduan](docs/P7.md) |

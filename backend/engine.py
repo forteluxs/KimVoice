@@ -58,12 +58,18 @@ class OmniEngine:
             model.load_asr_model()
         return model
 
+    def word_segments(self,samples,rate,language):
+        return self._segments(samples,rate,language,"word")
+
     def segments(self, samples, rate, language):
+        return self._segments(samples,rate,language,True)
+
+    def _segments(self,samples,rate,language,timestamps):
         options = {"task":"transcribe"}
         if language!="auto":
             options["language"] = language
         result = self._asr()._asr_pipe({"array":samples,"sampling_rate":rate},
-            return_timestamps=True,generate_kwargs=options)
+            return_timestamps=timestamps,generate_kwargs=options)
         return result["chunks"]
 
     def transcribe(self, path):

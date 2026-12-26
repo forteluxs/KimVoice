@@ -123,6 +123,7 @@ function Station({asset,t,voices,busy,run,config,report,transcript}:StationProps
   const [language,lang]=useState('id')
   const [shift,pitch]=useState(-3)
   const [keep,preserve]=useState(true)
+  const [adaptive,adapt]=useState(false)
   const [level,reduce]=useState(12)
   const [format,convert]=useState('mp3')
   const [verify,verifySpeech]=useState(true)
@@ -181,6 +182,8 @@ function Station({asset,t,voices,busy,run,config,report,transcript}:StationProps
       </label>}
       {action==='transcribe'&&<small>{t('Whisper lokal. Tinjau transkrip sebelum menyimpan subtitle.','Local Whisper. Review the transcript before saving captions.')}</small>}
       {action==='isolate'&&<p>{config?.isolate?t('Demucs menghasilkan dua aset terpisah, vokal dan latar.','Demucs creates separate vocal and background assets.'):t('Pasang model dengan bash setup-isolation.sh lalu muat ulang.','Run bash setup-isolation.sh and reload.')}</p>}
+      {action==='enhance'&&<label className="check"><input type="checkbox" checked={adaptive} onChange={e=>adapt(e.target.checked)}/>
+        {t('Restorasi klik dan derau adaptif','Click restoration and adaptive denoising')}</label>}
       {action==='enhance'&&<label>{t('Reduksi derau','Noise reduction')} · {level} dB
         <input type="range" min={1} max={30} value={level} onChange={e=>reduce(+e.target.value)}/></label>}
       {action==='change'&&<>
@@ -202,7 +205,7 @@ function Station({asset,t,voices,busy,run,config,report,transcript}:StationProps
       {action==='convert'&&<label>{t('Format audio','Audio format')}<select value={format} onChange={e=>convert(e.target.value)}>
         {config?.formats.map(f=><option key={f} value={f}>{f.toUpperCase()}</option>)}</select></label>}
       <button className="primary" disabled={busy||!ready} onClick={()=>run({action,source:asset.id,language,
-        ...(action==='voiceswap'?swap:{}),voice:needsVoice?voice:null,revision:revision||null,steps,verify_speech:action==='dub'&&verify,semitones:shift,preserve_formants:keep,reduction:level,format})}>
+        ...(action==='voiceswap'?swap:{}),voice:needsVoice?voice:null,revision:revision||null,steps,verify_speech:action==='dub'&&verify,semitones:shift,preserve_formants:keep,reduction:level,adaptive:action==='enhance'&&adaptive,format})}>
         {t('Proses','Run')} · {labels[action]}</button>
     </section>
     {transcript&&<section><ShortSummary t={t} cues={transcript} seek={preview}/></section>}

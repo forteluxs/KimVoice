@@ -31,12 +31,16 @@ def reference(data, start, duration, path, minimum=1):
     save(path, x, RATE)
 
 
-def save(path, samples, rate):
+def prepare(samples, rate):
     x = np.asarray(samples).reshape(-1)
     if rate!=RATE or not len(x) or not np.isfinite(x).all() or not np.any(x):
         raise ValueError("Invalid audio")
+    return x/max(1,float(np.max(abs(x)))/.97)
+
+
+def save(path, samples, rate):
     tmp = path.with_suffix(".tmp.wav")
-    sf.write(tmp, x/max(1,float(np.max(abs(x)))/.97),rate)
+    sf.write(tmp,prepare(samples,rate),rate)
     tmp.replace(path)
 
 

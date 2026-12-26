@@ -7,7 +7,7 @@ import soundfile as sf
 from .http_limits import uploaded_bytes
 from . import audio
 from .analysis_audio import reference_stats
-from .domain import Key, Project, uid
+from .domain import Key, Project
 from .intelligence import breath_groups
 from .mastering import Master
 

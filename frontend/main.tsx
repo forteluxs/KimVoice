@@ -1,3 +1,4 @@
+import {Evaluation} from './Evaluation'
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {MotionConfig} from 'motion/react'
@@ -54,6 +55,7 @@ function App(){
     ['projects','M3 6h7l2 3h9v11H3Z',t('Proyek','Projects')],
     ['jobs','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2',t('Antrean & riwayat','Queue & history')],
     ['tools','M3 9v6m4-10v14M12 2v20M17 6v12m4-9v6',t('Studio audio','Audio studio')],
+    ['evaluation','M2 16h3V8H2zm7 0h3V4H9zm7 0h2v-5h-2z',t('Evaluasi suara','Voice evaluation')],
     ['transcripts','M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',t('Transkripsi','Transcription')],
     ['developer','M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18','Developer'],
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
@@ -183,7 +185,7 @@ function App(){
           {j.state==='done'&&['render','takes'].includes(j.kind)&&<>
             <button onClick={async()=>open((await api<Render>('jobs/'+j.id)).payload.project)}>{t('Salin naskah','Copy script')}</button>
             {j.kind==='render'&&<button className="primary" onClick={()=>listen(j.id)}>▶ {t('Buka hasil','Open result')}</button>}</>}
-          {j.kind==='transcript'&&<button onClick={()=>openTranscript(j.id)}>{t('Buka transkrip','Open transcript')}</button>}
+          {(j.kind==='transcript'||j.kind==='analysis')&&<button onClick={()=>openTranscript(j.parent||j.id)}>{t('Buka transkrip','Open transcript')}</button>}
           {j.state==='done'&&j.kind==='tool'&&<button onClick={()=>openTool(j.id)}>{t('Buka di Studio audio','Open in Audio studio')}</button>}
           {j.state==='done'&&j.kind==='render'&&<button onClick={async()=>{
             await api('assets/render/'+j.id,{});setToolJob('');go('tools')
@@ -195,6 +197,7 @@ function App(){
           {active.includes(j)&&<progress max={j.total} value={j.progress}/>}
           {j.error&&<p role="alert">{j.error}</p>}
         </article>)}</section>}
+      {page==='evaluation'&&<Evaluation jobs={jobs} t={t} states={states} providers={lib.providers||[]}/>}
       {page==='transcripts'&&<Transcripts t={t} jobs={jobs} target={transcript} states={states}/>}
       {page==='tools'&&<AudioTools openTranscript={()=>openTranscript()} t={t} jobs={jobs} voices={lib.voices} target={toolJob}/>}
       {page==='developer'&&<Developer lib={lib} t={t} listen={listen}/>}

@@ -85,6 +85,7 @@ class ToolRequest(Record):
     steps: int = Field(default=16,ge=4,le=64)
     semitones: float = Field(default=0,ge=-9,le=9)
     preserve_formants: bool = True
+    adaptive: bool = False
     reduction: int = Field(default=12,ge=1,le=30)
     format: Literal["mp3","wav","flac","aac","ogg"] = "mp3"
     revision: int | None = Field(None,ge=1)

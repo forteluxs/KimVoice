@@ -72,6 +72,15 @@ class Dialogue(unittest.TestCase):
         self.assertEqual(reviewer.checks[-1]["flags"],["drift"])
         self.assertEqual(ref.call_count,2)
 
+    def test_equal_spoken_amount_does_not_retry(self):
+        p = Project(title="X",language="id",quality="asr",repair=True,scenes=[dict(text="Rp25.000")])
+        reviewer = Reviewer(p,lambda _: "Rp25.000")
+        stats = dict(speech_ms=900,gaps=[],clipped=0,pitch=140,peak=.5)
+        with patch("backend.reviewer.measure",return_value=stats):
+            reviewer.select(0,Path("a.wav"),Mock(side_effect=AssertionError))
+        self.assertEqual(reviewer.checks[0]["wer"],0)
+        self.assertEqual(reviewer.checks[0]["flags"],[])
+
     def test_bounded_repair_preserves_best_and_stops_when_clean(self):
         for limit,expected,attempts in [(1,1,1),(2,1,2),(3,3,3)]:
             p=Project(title="X",quality="asr",repair=True,retry_limit=limit,scenes=[dict(text="Hi")])

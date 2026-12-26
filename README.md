@@ -82,6 +82,10 @@ For **YouTube or long recordings**, open **Audio studio → YouTube & long audio
 
 Whisper runs locally. Search the transcript, click a timestamp to listen, or export TXT, SRT, VTT and a timestamped summary. The summary selects up to seven passages from the transcript without an additional model. [Setup and limits in Indonesian](docs/P10.md).
 
+For **local transcript analysis**, run `bash setup-transcripts.sh` once in the project directory and restart KimVoice. Open a transcript in **YouTube & long audio** to label speakers, edit text, browse chapters and highlights, translate between English and Indonesian, or draft summaries, articles, captions and voice-over scripts. Export PDF, DOCX, Markdown or JSON. Review AI drafts against the recording before publication. [Models and workflow in Indonesian](docs/P11.md).
+
+For **Indonesian voice evaluation**, run `bash setup-evaluation.sh` after the transcript setup. Open **Menu → Voice evaluation** to compare up to eight recordings or local TTS runs against one script. Review word timing, WER, CER, estimated quality, speaker similarity and synthesis speed. In **Transcription**, use **Ask audio** or **Audio description** for local questions and answers. [Evaluation guide and limitations](docs/P12.md). [Audit results](docs/AUDIT-P12.md).
+
 For **short recordings with caption editing or dubbing**, follow these steps.
 
 1. Open **Audio studio → Import audio or video**. The upload limit is **64 MiB and 10 minutes** per file. For video, KimVoice reads the first audio track.

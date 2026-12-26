@@ -18,7 +18,7 @@ export type Project = {
   curious_questions?:boolean,contextual?:boolean,title:string,language:string, steps:number, enhance:boolean,
   dictionary:Record<string,string>, pauses:Record<string,number>, scenes:Scene[]
 }
-export type Job = {id:string,kind:string,title:string,progress:number,total:number,state:string,error?:string,created:string}
+export type Job = {id:string,parent?:string,edition?:number,action?:string,language?:string,kind:string,title:string,progress:number,total:number,state:string,error?:string,created:string}
 export type Track = {raw_ms?:number,clip?:string,start:number,end:number,index:number,gap:number}
 export type Render = Job & {payload:{project:Project,only:number|null,master?:import('./Master').Settings},result:{checks?:import('./Master').Check[],timeline:Track[],duration:number}}
 export type Translate = (id:string,en:string)=>string

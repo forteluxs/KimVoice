@@ -122,3 +122,24 @@ main:not(:has(.welcome))::before{content:"";display:block;height:1px;background:
 .passage span{min-width:0;overflow-wrap:anywhere}
 .scrollText{max-height:55vh;overflow-y:auto}
 @media(max-width:480px){.passage{flex-direction:column;gap:5px}.highlights{padding:12px}}
+.reviewTools,.reviewLine{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.reviewTools{padding:16px;border:1px solid var(--border);border-radius:16px}
+.reviewTools .row{align-items:flex-end}
+.reviewTools select,.reviewTools label,.reviewLine textarea{max-width:100%;min-width:0}
+.reviewTools>button{justify-self:start}
+.reviewLine{flex:1;width:100%;overflow-wrap:anywhere}
+.reviewLine input{max-width:15rem;width:100%}
+.reviewLine textarea{min-height:5rem}
+.reviewText{white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere;max-height:45vh;overflow:auto}
+.transcriptResult .highlights{max-height:40vh;overflow:auto}
+.quality fieldset{display:grid;gap:8px;min-width:0;border:1px solid var(--border);border-radius:14px}
+.quality select,.quality input,.quality fieldset>*{max-width:100%;min-width:0}
+.qualityTable,.qualityWords{overflow:auto;max-height:320px}
+.qualityTable table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.qualityTable th,.qualityTable td{padding:10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.qualityTable meter{display:block;width:74px}
+.qualityDetail{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.qualityWords{display:flex;flex-wrap:wrap;gap:5px}
+.qualityWords button{padding:6px 10px}
+.qualityWords del{color:#ad3341}.qualityWords ins{color:#0a7756}
+.audioQuestion{width:100%;min-width:0;display:grid;gap:10px}.audioQuestion input{width:100%}

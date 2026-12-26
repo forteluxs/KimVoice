@@ -21,6 +21,7 @@ INDONESIAN = {
     "Al-Qur’an": "Al Quran", "Al-Qur'an": "Al Quran", "أهل البيت": "Ahlul Bait",
     "السلام عليكم": "Assalamualaikum", "بسم الله": "Bismillah",
     "insyaallah": "insya Allah", "QS.": "Surah", "Ust.": "Ustaz", "No.": "nomor",
+    "Dr.":"Doktor", "Prof.":"Profesor", "kg":"kilogram", "km":"kilometer", "dll.":"dan lain-lain",
     "buah apel": "buah apél", "apel pagi": "apèl pagi",
     "teras rumah": "téras rumah", "rapat pleno": "rapat pléno",
 }
@@ -82,9 +83,68 @@ def normalize(text, dictionary, language, natural=False):
         protected = {key.casefold() for key in dictionary}
         # A per-word override also outranks built-in multi-word phrases.
         standard = {k:v for k,v in standard.items() if not protected.intersection(k.casefold().split())}
+    if language=="id" and not any(k.casefold()=="dr." for k in dictionary):
+        text = re.sub(r"(?<!\w)dr\.", "dokter", text)
     entries = (*standard.items(), *dictionary.items())
     pattern, pairs = rules(entries)
     text = pattern.sub(lambda m: pairs.get(m[0].casefold(), m[0]), text)
     if language == "id":
-        text = QUANTITY.sub(quantity, text)
+        # Keep an invalid date intact instead of reading its parts as quantities.
+        text = NUMERIC.sub(lambda m: date_words(m) if m[1] else quantity(m), text)
     return " ".join(text.split())
+
+
+MONTHS = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()
+DATE = re.compile(r"(?<![\w/])(\d{1,2})([/-])(\d{1,2})\2(\d{4})(?![\w/])")
+
+NUMERIC = re.compile(DATE.pattern+"|"+QUANTITY.pattern, QUANTITY.flags)
+
+def date_words(match):
+    from datetime import date
+    try:
+        item = date(int(match[4]),int(match[3]),int(match[1]))
+    except ValueError:
+        return match[0]
+    return f"{number(item.day)} {MONTHS[item.month-1]} {number(item.year)}"
+
+
+UNITS = {"belas":1,"puluh":10,"ratus":100,"ribu":1000,"juta":10**6,"miliar":10**9}
+DIGITS = {word:i for i,word in enumerate(WORDS)}
+ITN = re.compile(r"\b(?:(?:"+"|".join([*DIGITS,*UNITS,"seratus","seribu"])+r")\b[ \t]*)+",re.I)
+
+
+def inverse(text):
+    """Conservative display ITN. Convert only canonical phrases that round-trip."""
+    def numeral(m):
+        phrase = m[0].rstrip().lower()
+        total = part = 0
+        for w in phrase.split():
+            if w in DIGITS:
+                part += DIGITS[w]
+            elif w=="belas":
+                part += 10
+            elif w in ("puluh","ratus"):
+                part = (part%10)*UNITS[w]+part-part%10
+            elif w=="seratus":
+                part += 100
+            else:
+                total += 1000 if w=="seribu" else part*UNITS[w]
+                part = 0
+        n = total+part
+        return str(n)+m[0][len(phrase):] if number(n)==phrase else m[0]
+    fractional = r"\bkoma ((?:(?:"+"|".join(WORDS[:10])+r")\b[ \t]*)+)"
+    def digits(m):
+        phrase = m[1].rstrip()
+        return "koma "+"".join(str(DIGITS[w]) for w in phrase.lower().split())+m[1][len(phrase):]
+    value = ITN.sub(numeral,re.sub(fractional,digits,text,flags=re.I))
+    value = re.sub(r"\b(\d+) koma (\d+)\b",lambda m:m[1]+","+m[2].replace(" ",""),value)
+    value = re.sub(r"\b(\d+(?:,\d+)?) rupiah\b",r"Rp\1",value,flags=re.I)
+    value = re.sub(r"\b(\d+(?:,\d+)?) persen\b",r"\1%",value,flags=re.I)
+    def calendar(m):
+        from datetime import date
+        try:
+            month = [name.lower() for name in MONTHS].index(m[2].lower())+1
+            return date(int(m[3]),month,int(m[1])).strftime("%d/%m/%Y")
+        except ValueError:
+            return m[0]
+    return re.sub(r"\b(\d{1,2}) ([a-zA-Z]+) (\d{4})\b",calendar,value)

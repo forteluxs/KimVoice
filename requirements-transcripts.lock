@@ -1,0 +1,7 @@
+diskcache==5.6.4
+flatbuffers==26.12.11
+llama-cpp-python==0.3.19
+lxml==6.2.1
+onnxruntime==1.32.0
+python-docx==1.2.0
+reportlab==5.2.0

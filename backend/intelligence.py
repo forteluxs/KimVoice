@@ -40,6 +40,10 @@ def words(value):
 
 
 def review(stats, expected, heard, baseline):
+    return review_tokens(stats, words(expected), words(heard) if heard is not None else None, baseline)
+
+
+def review_tokens(stats, target, actual, baseline):
     flags = []
     if stats["speech_ms"]<100 or max(stats["gaps"],default=0)>1800:
         flags.append("silence")
@@ -47,8 +51,7 @@ def review(stats, expected, heard, baseline):
         flags.append("peak")
     if baseline and stats["pitch"] and not .72 <= stats["pitch"]/baseline <= 1.38:
         flags.append("drift")
-    if heard is not None:
-        target, actual = words(expected), words(heard)
+    if actual is not None:
         if target and actual and len(actual[-1])>=2 and target[-1]!=actual[-1] and target[-1].startswith(actual[-1]):
             flags.append("truncated")
         for tag,i,j,k,l in SequenceMatcher(None,target,actual,autojunk=False).get_opcodes():

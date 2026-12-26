@@ -2,6 +2,8 @@
 from datetime import datetime, timezone
 from threading import Event, RLock, Thread
 import logging
+import traceback
+from pathlib import Path
 from time import monotonic
 from typing import Protocol
 
@@ -53,7 +55,11 @@ class Queue:
     def submit(self, kind, title, payload, key=None):
         key = key or uid()
         with self.lock:
-            self.repo.put("job",key,dict(kind=kind,title=title,payload=payload,
+            context = {}
+            if kind=="analysis":
+                context = dict(parent=payload["parent"],edition=payload["revision"],
+                               action=payload["action"],language=payload["language"])
+            self.repo.put("job",key,dict(kind=kind,title=title,payload=payload,**context,
                 created=datetime.now(timezone.utc).isoformat(),state="queued",progress=0,total=1))
             self.version += 1
             self.wake.set()
@@ -63,7 +69,7 @@ class Queue:
         with self.lock:
             job = self.repo.get("job",key)
             # A render may finish encoding after its last cancellation checkpoint.
-            if (job["kind"] in ("render","transcript") and job["state"]=="stopping"
+            if (job["kind"] in ("render","transcript","analysis","evaluation") and job["state"]=="stopping"
                     and changes.get("state") in ("done","failed")):
                 changes = {"state":"cancelled"}
             revision = job.pop("revision")
@@ -110,5 +116,12 @@ class Queue:
                 with self.lock:
                     self.interrupt(self.repo.get("job", key))
             except Exception as e:
-                logging.exception("KimVoice job %s",key)
-                self.update(key,state="failed",error=f"{type(e).__name__} {e}"[:500])
+                # Model and validator exceptions can contain the entire private input.
+                frames = traceback.extract_tb(e.__traceback__)
+                origin = frames[-1]
+                name = type(e).__name__
+                logging.error("KimVoice job %s failed (%s, %s:%s)",key,name,origin.name,origin.lineno)
+                message = f"{name} · Periksa input dan model / Check inputs and model setup, then retry"
+                if type(e) is ValueError and Path(origin.filename).is_relative_to(Path(__file__).parent):
+                    message = str(e)[:500]
+                self.update(key,state="failed",error=message)

@@ -1,25 +1,10 @@
-import {useEffect,useRef,useState} from 'react'
-import {api,root,media} from './api'
+import {useEffect,useState} from 'react'
+import {api} from './api'
 import type {Job,Translate} from './model'
 import type {Cue} from './Captions'
 
-type Detail={payload:{source:string},result:{summary:Cue[],cues:Cue[]}}
+import {Highlights,Reader} from './TranscriptReview'
 type Capabilities={max_bytes:number,max_seconds:number,youtube:boolean}
-function time(ms:number){
-  const seconds=Math.floor(ms/1000)
-  return [Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(v=>String(v).padStart(2,'0')).join(':')
-}
-
-export function Highlights({t,items,seek}:{t:Translate,items:Cue[],seek:(c:Cue)=>void}){
-  return <div className="highlights">
-    <h3>{t('Ringkasan otomatis','Automatic summary')}</h3>
-    <small>{t('Kalimat pilihan dari transkrip. Klik waktu untuk mendengarkan.','Selected transcript passages. Click a time to listen.')}</small>
-    {items.map((cue,i)=><div className="passage" key={i}>
-      <button onClick={()=>seek(cue)}>{time(cue.start)}</button><span>{cue.text}</span>
-    </div>)}
-  </div>
-}
-
 export function ShortSummary({t,cues,seek}:{t:Translate,cues:Cue[],seek:(c:Cue)=>void}){
   const [items,set]=useState<Cue[]>([])
   const [error,fail]=useState('')
@@ -30,46 +15,6 @@ export function ShortSummary({t,cues,seek}:{t:Translate,cues:Cue[],seek:(c:Cue)=
     return ()=>{live=false}
   },[cues])
   return error?<p role="alert">{error}</p>:items.length?<Highlights items={items} t={t} seek={seek}/>:null
-}
-
-function Reader({id,t}:{id:string,t:Translate}){
-  const [detail,show]=useState<Detail>()
-  const [error,fail]=useState('')
-  const [query,search]=useState('')
-  const [page,turn]=useState(0)
-  const player=useRef<HTMLAudioElement>(null)
-  useEffect(()=>{
-    let live=true
-    api<Detail>('jobs/'+id).then(x=>{if(live)show(x)}).catch(e=>{if(live)fail(String(e))})
-    return ()=>{live=false}
-  },[id])
-  function seek(c:Cue){
-    const audio=player.current
-    if(!audio)return
-    audio.currentTime=c.start/1000
-    void audio.play().catch(()=>fail(t('Periksa audio sumber.','Check the source audio.')))
-  }
-  if(!detail)return <p>{error||'…'}</p>
-  const {cues,summary}=detail.result
-  const rows=query?cues.filter(c=>c.text.toLowerCase().includes(query.toLowerCase())):cues
-  const size=60
-  return <>
-    <audio controls ref={player} src={media(detail.payload.source)} preload="metadata"/>
-    {error&&<p role="alert">{error}</p>}
-    <div className="row">{['txt','srt','vtt','summary'].map(fmt=><a key={fmt} download href={root+'transcripts/'+id+'/'+fmt}>
-      ↓ {fmt==='summary'?t('Ringkasan TXT','Summary TXT'):fmt.toUpperCase()}</a>)}</div>
-    <Highlights t={t} items={summary} seek={seek}/>
-    <div className="row"><h3 className="grow">{t('Transkrip','Transcript')} · {rows.length}</h3>
-      <input className="search" type="search" placeholder={t('Cari kata…','Find words…')} value={query} onChange={e=>{turn(0);search(e.target.value)}}/></div>
-    <div className="scrollText" key={page+query}>
-      {rows.slice(page*size,(page+1)*size).map((cue,i)=><div key={i} className="passage"><button onClick={()=>seek(cue)}>{time(cue.start)}</button><span>{cue.text}</span></div>)}
-    </div>
-    {rows.length>size&&<div className="row">
-      <button disabled={!page} onClick={()=>turn(page-1)}>← {t('Sebelumnya','Previous')}</button>
-      {page+1} / {Math.ceil(rows.length/size)}
-      <button disabled={(page+1)*size>=rows.length} onClick={()=>turn(page+1)}>{t('Berikutnya','Next')} →</button>
-    </div>}
-  </>
 }
 
 export function Transcripts({t,jobs,target,states}:{t:Translate,jobs:Job[],target:string,states:Record<string,string>}){
@@ -123,7 +68,7 @@ export function Transcripts({t,jobs,target,states}:{t:Translate,jobs:Job[],targe
       <section className="panel transcriptResult">
         {current?<>
           <h2>{current.title}</h2>
-          {current.state==='done'?<Reader key={current.id} id={current.id} t={t}/>:<>
+          {current.state==='done'?<Reader jobs={jobs} states={states} key={current.id} id={current.id} t={t}/>:<>
             <span>{states[current.state]} · {current.progress}/{current.total}</span>
             {current.error&&<p role="alert">{current.error}</p>}
             {['failed','cancelled'].includes(current.state)?

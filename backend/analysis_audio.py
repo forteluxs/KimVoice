@@ -5,7 +5,10 @@ import soundfile as sf
 
 
 def measure(path):
-    samples, rate = sf.read(path)
+    return measurements(*sf.read(path))[0]
+
+
+def measurements(samples,rate):
     size = rate // 100
     if samples.ndim != 1 or len(samples) < size:
         raise ValueError("Expected mono speech")
@@ -23,11 +26,13 @@ def measure(path):
     # possible clipping even after normalization. A loud single sample does not.
     high = abs(samples)>=.9699
     flats = high[1:] & high[:-1] & (np.diff(samples)==0)
-    return dict(duration=round(len(samples)*1000/rate),speech_ms=int(active.sum())*10,
+    stats = dict(duration=round(len(samples)*1000/rate),speech_ms=int(active.sum())*10,
                 pitch=round(float(np.median(pitch)),1) if len(pitch) else None,
                 peak=round(float(np.max(abs(samples))),4),
                 clipped=int(flats.sum()),
                 gaps=gaps, pause=int(np.median(gaps)) if gaps else None)
+
+    return stats,rms,active,pitch
 
 
 def reference_stats(path, transcript):

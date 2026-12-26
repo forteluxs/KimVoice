@@ -33,7 +33,8 @@ class Tools(LocalAPI):
         with patch("backend.api.OpenVoice") as provider:
             self.swap = provider.return_value
             self.swap.available.return_value = False
-            app = create_app(self.root,self.engine,"test")
+            with patch("backend.api.directory",return_value=self.root):
+                app = create_app(self.root,self.engine,"test")
         await self.enterAsyncContext(app.router.lifespan_context(app))
         self.c = await self.enterAsyncContext(httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),base_url="http://localhost/voice/api/",
@@ -71,6 +72,58 @@ class Tools(LocalAPI):
             response = await self.c.get(f"transcripts/{ticket.json()}/{fmt}")
             self.assertEqual(response.status_code,200)
             self.assertIn("Tes.",response.text)
+
+    async def test_revisioned_review_and_exports(self):
+        data = (self.root/f"{self.key}.wav").read_bytes()
+        ticket = await self.c.post("transcripts/file",files={"file":("test.wav",data)})
+        original = await self.wait(ticket)
+        path = "reviews/"+ticket.json()
+        self.assertEqual((await self.c.get(path)).json()["revision"],0)
+        edit = dict(revision=0,lines=[dict(text="Baru.",speaker="Dian")])
+        self.assertEqual((await self.c.put(path,json=edit)).json(),1)
+        self.assertEqual((await self.c.put(path,json=edit)).status_code,409)
+        self.assertEqual((await self.c.get("jobs/"+ticket.json())).json()["result"],original)
+        spec = dict(action="translate",language="en",revision=1)
+        with patch("backend.local_writer.LocalWriter.__call__",return_value={"translations":["New."]}):
+            analysis = await self.c.post(path+"/analysis",json=spec)
+            await self.wait(analysis)
+        link = path+"/export/srt?analysis="+analysis.json()
+        self.assertIn("Dian: New.",(await self.c.get(link)).text)
+        self.assertIn("Dian: Baru.",(await self.c.get(path+"/export/md")).text)
+        self.assertEqual((await self.c.get(path+"/export/json")).json()["revision"],1)
+        pinned = path+"/export/md?revision=1"
+        self.assertEqual((await self.c.get(pinned)).status_code,200)
+        self.assertEqual((await self.c.put(path,json=edit|{"revision":1})).json(),2)
+        self.assertEqual((await self.c.post(path+"/analysis",json=spec)).status_code,409)
+        self.assertEqual((await self.c.get(link)).status_code,409)
+        self.assertEqual((await self.c.get(pinned)).status_code,409)
+        self.assertEqual((await self.c.get(path+"/export/md")).status_code,200)
+
+    async def test_release_evaluation_models(self):
+        with patch("backend.api.session.cache_clear") as sessions, patch("backend.api.phonemes.load.cache_clear") as models:
+            await self.wait(await self.c.post("release"))
+            sessions.assert_called_once()
+            models.assert_called_once()
+
+    async def test_evaluation_pipeline(self):
+        self.engine.word_segments = self.engine.segments
+        spec = {"text":"Tes.","candidates":[{"model":"A","source":self.key},{"model":"B","provider":"omnivoice"}]}
+        biased = await self.c.post("evaluation",json=spec|{"reference":self.key})
+        self.assertEqual(biased.status_code,422)
+        result = await self.wait(await self.c.post("evaluation",json=spec))
+        self.assertEqual([r["wer"] for r in result["rows"]],[0,0])
+        self.assertIsNone(result["rows"][0]["performance"])
+        self.assertEqual(result["rows"][1]["performance"]["chunks"],1)
+        self.assertIn(result["best"],(0,1))
+        self.assertEqual((await self.c.post("evaluation",json={"text":"Tes.","candidates":[]})).status_code,422)
+
+    async def test_restoration_preserves_samples(self):
+        source = self.root/(self.key+".wav")
+        original = source.read_bytes()
+        result = await self.run_tool("enhance",adaptive=True)
+        target = self.root/(result["assets"][0]+".wav")
+        self.assertEqual(sf.info(target).frames,sf.info(source).frames)
+        self.assertEqual(source.read_bytes(),original)
 
     async def test_invalid_transcript_inputs(self):
         link = await self.c.post("transcripts/youtube",json={"url":"https://example.com/"})
