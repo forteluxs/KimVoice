@@ -9,39 +9,14 @@ import soundfile as sf
 
 from . import media_tools, inspector
 from .audio import RATE
-from .captions import Cue, Sheet, ToolRequest, timed_chunks
+from .captions import Sheet, ToolRequest
+from .transcription import recognize, Recognizer
 from .reviewer import Reviewer
 from .domain import Project, Scene, uid
 
 
-class Recognizer(Protocol):
-    def segments(self, samples, rate, language) -> list[dict]: ...
-
-
 class Separator(Protocol):
     def separate(self, source, voice, background, tick): ...
-
-
-def recognize(source, engine: Recognizer, language, tick):
-    cues = []
-    with sf.SoundFile(source) as stream:
-        size = 25*stream.samplerate
-        total = (len(stream)+size-1)//size
-        for i,x in enumerate(stream.blocks(blocksize=size,dtype="float32")):
-            tick(i,total)
-            if np.max(np.abs(x))<.001:
-                continue
-            chunks = engine.segments(x,stream.samplerate,language)
-            offset = round(i*size*1000/stream.samplerate)
-            end = round(len(x)*1000/stream.samplerate)
-            if not any(c["text"].strip() for c in chunks):
-                continue
-            for c in timed_chunks(chunks,end).cues:
-                cues.append(Cue(text=c.text,start=offset+c.start,end=offset+c.end))
-        tick(total,total)
-    if not cues:
-        raise ValueError("Ucapan tidak ditemukan / No speech detected")
-    return Sheet(cues=cues)
 
 
 def dub(sheet, request, frames, clip, output, tick, engine: Recognizer):

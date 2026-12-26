@@ -34,10 +34,10 @@ class Queue:
         self.thread.start()
 
     def interrupt(self, job):
-        # Only ordinary renders are replayable from cached clips.
+        # Renders reuse clips and transcripts resume from completed speech blocks.
         if job["state"] == "stopping":
             self.update(job["id"], state="cancelled")
-        elif job["kind"] == "render" and not job["payload"].get("force"):
+        elif job["kind"]=="transcript" or (job["kind"]=="render" and not job["payload"].get("force")):
             self.update(job["id"], state="queued", progress=0)
         else:
             self.update(job["id"], state="failed", error="Terhenti, coba lagi / Interrupted, retry")
@@ -63,7 +63,7 @@ class Queue:
         with self.lock:
             job = self.repo.get("job",key)
             # A render may finish encoding after its last cancellation checkpoint.
-            if (job["kind"]=="render" and job["state"]=="stopping"
+            if (job["kind"] in ("render","transcript") and job["state"]=="stopping"
                     and changes.get("state") in ("done","failed")):
                 changes = {"state":"cancelled"}
             revision = job.pop("revision")

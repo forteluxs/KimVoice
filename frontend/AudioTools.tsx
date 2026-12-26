@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {api,media,root} from './api'
+import {ShortSummary} from './Transcripts'
 import {Captions,type Cue} from './Captions'
 import type {Job,Translate,Voice} from './model'
 
@@ -9,11 +10,11 @@ import {VoiceSwap,SwapComparison,defaults,type SwapMetrics} from './VoiceSwap'
 type ToolsConfig={formats:string[],isolate:boolean,voiceswap:boolean}
 type Asset={repair?:Repair,source?:string,target_voice?:string,swap?:SwapMetrics,id:string,revision:number,name:string,duration:number,video?:boolean,category?:string,archived?:boolean,favorite?:boolean,format?:string}
 type Result={payload:{request:{source:string}},result:{inspection?:Inspection,assets?:string[],cues?:Cue[]}}
-type Props={t:Translate,voices:Voice[],jobs:Job[],target?:string}
+type Props={openTranscript:()=>void,t:Translate,voices:Voice[],jobs:Job[],target?:string}
 const capabilities=['inspect','voiceswap','transcribe','isolate','enhance','change','dub','convert'] as const
 type Action=typeof capabilities[number]
 
-export function AudioTools({t,jobs,voices,target}:Props){
+export function AudioTools({t,jobs,voices,target,openTranscript}:Props){
   const [rows,list]=useState<Asset[]>([])
   const [id,select]=useState('')
   const [message,note]=useState('')
@@ -68,6 +69,7 @@ export function AudioTools({t,jobs,voices,target}:Props){
   return <div className="lab">
     <header><div className="grow"><small>KimVoice / {t('Produksi lokal','Local production')}</small>
       <h1>{t('Studio audio','Audio studio')}</h1></div>
+      <button onClick={openTranscript}>{t('YouTube & audio panjang','YouTube & long audio')} ↗</button>
       <label className="importAudio">{working?'…':t('＋ Impor audio atau video','＋ Import audio or video')}
         <input disabled={working} type="file" accept="audio/*,video/*" onChange={e=>{const f=e.target.files?.[0];if(f)upload(f);e.target.value=''}}/></label></header>
     {message&&<p role="alert">{message}</p>}
@@ -203,6 +205,7 @@ function Station({asset,t,voices,busy,run,config,report,transcript}:StationProps
         ...(action==='voiceswap'?swap:{}),voice:needsVoice?voice:null,revision:revision||null,steps,verify_speech:action==='dub'&&verify,semitones:shift,preserve_formants:keep,reduction:level,format})}>
         {t('Proses','Run')} · {labels[action]}</button>
     </section>
+    {transcript&&<section><ShortSummary t={t} cues={transcript} seek={preview}/></section>}
     <Captions id={asset.id} duration={asset.duration} t={t} setRevision={setRevision} preview={preview} transcript={transcript}/>
   </>
 }

@@ -19,12 +19,13 @@ Buka [KimVoice Studio](http://127.0.0.1:7863/voice/). Klik **ID** jika antarmuka
 | Tujuan | Mulai dari |
 | --- | --- |
 | Membuat narasi atau dialog | **Editor suara → Pisah per kalimat → Buat semua**. Unduh WAV, MP3, dan SRT. |
+| [Transkripsi YouTube dan audio panjang](docs/P10.md) | **Studio audio → YouTube & audio panjang**. Unggah berkas hingga 1 GiB dan 4 jam atau masukkan URL YouTube berizin. Klik **Transkripsikan** untuk mencari teks, mendengarkan kutipan dan mengunduh ringkasan otomatis. |
 | Mengubah audio atau video menjadi teks | **Studio audio → Impor audio atau video → Transkripsi**. Pilih bahasa dan klik **Proses**. Pilih **Gunakan transkrip**, periksa teks dan waktu, lalu **Simpan subtitle**. Unduh TXT, SRT, atau VTT. |
 | Membuat profil suara | **Pustaka suara → Kloning** untuk rekaman berizin atau **Desain** untuk membuat suara dari atribut. |
 | Mengganti suara | **Studio audio → VoiceSwap**. Pilih profil tujuan, lalu bandingkan sumber dan hasil. |
 | Memeriksa bunyi klik | **Studio audio → Voice Inspector**. Dengarkan titik yang ditandai lalu gunakan **Auto Repair** untuk menyimpan salinan. Clipping dan desis perlu ditinjau manual. |
 
-Batas unggahan Studio audio adalah 64 MiB dan 10 menit. Rekaman contoh di tangkapan layar tidak disertakan dalam repositori.
+Batas unggahan untuk penyuntingan dan dubbing di Studio audio adalah 64 MiB dan 10 menit. Rekaman contoh di tangkapan layar tidak disertakan dalam repositori.
 
 ## Model dan panduan
 

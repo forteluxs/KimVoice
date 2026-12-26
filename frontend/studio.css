@@ -113,3 +113,12 @@ main:not(:has(.welcome))::before{content:"";display:block;height:1px;background:
 .findings{max-height:210px;overflow:auto;display:flex;gap:6px;flex-wrap:wrap}
 .findings>.row{width:100%;gap:16px}
 .findings button{padding:6px 12px;font-variant-numeric:tabular-nums}
+.transcriptResult{align-self:start;grid-template-columns:minmax(0,1fr)}
+.transcriptResult audio{width:100%;min-width:0}
+.highlights{padding:16px;border-radius:16px;background:var(--tint);min-width:0}
+.highlights small{display:block;margin-bottom:10px}
+.passage{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--border);line-height:1.65}
+.passage button{font-variant-numeric:tabular-nums;font-size:12px;flex-shrink:0;padding:6px 10px}
+.passage span{min-width:0;overflow-wrap:anywhere}
+.scrollText{max-height:55vh;overflow-y:auto}
+@media(max-width:480px){.passage{flex-direction:column;gap:5px}.highlights{padding:12px}}

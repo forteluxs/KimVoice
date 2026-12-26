@@ -60,6 +60,25 @@ class Tools(LocalAPI):
     async def run_tool(self, action, **params):
         return await self.wait(await self.c.post("tools",json=dict(action=action,source=self.key,**params)))
 
+    async def test_long_transcript_and_summary(self):
+        data = (self.root/f"{self.key}.wav").read_bytes()
+        ticket = await self.c.post("transcripts/file?language=id",files={"file":("test.bin",data)})
+        result = await self.wait(ticket)
+        self.assertEqual(result["summary"][0]["text"],"Tes.")
+        summary = await self.c.post("transcripts/summary",json={"cues":result["cues"]})
+        self.assertEqual(summary.json(),result["summary"])
+        for fmt in ("txt","vtt","srt","summary"):
+            response = await self.c.get(f"transcripts/{ticket.json()}/{fmt}")
+            self.assertEqual(response.status_code,200)
+            self.assertIn("Tes.",response.text)
+
+    async def test_invalid_transcript_inputs(self):
+        link = await self.c.post("transcripts/youtube",json={"url":"https://example.com/"})
+        self.assertEqual(link.status_code,422)
+        for data,status in ((b"",413),(b"invalid",422)):
+            response = await self.c.post("transcripts/file",files={"file":("test.wav",data)})
+            self.assertEqual(response.status_code,status)
+
     async def test_voiceswap_requirements(self):
         spec = dict(action="voiceswap",source=self.key)
         self.assertEqual((await self.c.post("tools",json=spec)).status_code,422)

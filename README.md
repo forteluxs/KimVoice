@@ -78,6 +78,12 @@ To stop the server, press **Ctrl+C** once and let the current processing step fi
 
 ### Transcribe a recording
 
+For **YouTube or long recordings**, open **Audio studio → YouTube & long audio**. Upload audio or video up to **1 GiB and 4 hours**, or paste a public YouTube speech video URL you have permission to download. YouTube requires `yt-dlp` and Node.js on your PATH. Choose a language and click **Transcribe**.
+
+Whisper runs locally. Search the transcript, click a timestamp to listen, or export TXT, SRT, VTT and a timestamped summary. The summary selects up to seven passages from the transcript without an additional model. [Setup and limits in Indonesian](docs/P10.md).
+
+For **short recordings with caption editing or dubbing**, follow these steps.
+
 1. Open **Audio studio → Import audio or video**. The upload limit is **64 MiB and 10 minutes** per file. For video, KimVoice reads the first audio track.
 2. Select **Transcribe**, choose Indonesian, English or automatic language detection, then click **Run · Transcribe**.
 3. Choose **Use transcript**, review the text and timestamps, and click **Save captions**. Export plain text with TXT or timed subtitles with SRT or VTT.

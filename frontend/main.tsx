@@ -7,6 +7,7 @@ import {Editor} from './Editor'
 import {Voices} from './Library'
 import {Comparison} from './Training'
 import {Player} from './Player'
+import {Transcripts} from './Transcripts'
 import {AudioTools} from './AudioTools'
 import {Developer} from './Developer'
 import {Dashboard} from './Dashboard'
@@ -29,6 +30,8 @@ function App(){
   const t=(id:string,en:string)=>english?en:id
   const [light,theme]=useState(localStorage.theme==='light')
   const [page,go]=useState('home')
+  const [transcript,setTranscript]=useState('')
+  function openTranscript(id=''){setTranscript(id);go('transcripts')}
   const [toolJob,setToolJob]=useState('')
   const [draft,setDraft]=useState(initial)
   const [editorVersion,resetEditor]=useState(0)
@@ -51,11 +54,12 @@ function App(){
     ['projects','M3 6h7l2 3h9v11H3Z',t('Proyek','Projects')],
     ['jobs','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2',t('Antrean & riwayat','Queue & history')],
     ['tools','M3 9v6m4-10v14M12 2v20M17 6v12m4-9v6',t('Studio audio','Audio studio')],
+    ['transcripts','M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',t('Transkripsi','Transcription')],
     ['developer','M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18','Developer'],
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
   ]
   const kindNames:Record<string,string>={
-    tool:t('Alat audio','Audio tool'),comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
+    transcript:t('Transkripsi','Transcription'),tool:t('Alat audio','Audio tool'),comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
     render:t('Sintesis','Synthesis'),load:t('Muat model','Load model'),release:t('Lepas model','Unload model')
   }
   const states:Record<string,string>={running:t('Diproses','Running'),queued:t('Menunggu','Queued'),stopping:t('Menghentikan','Stopping'),done:t('Selesai','Done'),failed:t('Gagal','Failed'),cancelled:t('Dibatalkan','Cancelled')}
@@ -130,6 +134,7 @@ function App(){
   const tabButton=([id,path,name]:string[])=><button key={id} aria-current={id===page?'page':undefined}
     onClick={()=>{
       document.getElementById('studio-menu')?.hidePopover?.()
+      if(id==='transcripts')setTranscript('')
       if(id==='tools')setToolJob('')
       go(id)
     }}>
@@ -178,6 +183,7 @@ function App(){
           {j.state==='done'&&['render','takes'].includes(j.kind)&&<>
             <button onClick={async()=>open((await api<Render>('jobs/'+j.id)).payload.project)}>{t('Salin naskah','Copy script')}</button>
             {j.kind==='render'&&<button className="primary" onClick={()=>listen(j.id)}>▶ {t('Buka hasil','Open result')}</button>}</>}
+          {j.kind==='transcript'&&<button onClick={()=>openTranscript(j.id)}>{t('Buka transkrip','Open transcript')}</button>}
           {j.state==='done'&&j.kind==='tool'&&<button onClick={()=>openTool(j.id)}>{t('Buka di Studio audio','Open in Audio studio')}</button>}
           {j.state==='done'&&j.kind==='render'&&<button onClick={async()=>{
             await api('assets/render/'+j.id,{});setToolJob('');go('tools')
@@ -189,7 +195,8 @@ function App(){
           {active.includes(j)&&<progress max={j.total} value={j.progress}/>}
           {j.error&&<p role="alert">{j.error}</p>}
         </article>)}</section>}
-      {page==='tools'&&<AudioTools t={t} jobs={jobs} voices={lib.voices} target={toolJob}/>}
+      {page==='transcripts'&&<Transcripts t={t} jobs={jobs} target={transcript} states={states}/>}
+      {page==='tools'&&<AudioTools openTranscript={()=>openTranscript()} t={t} jobs={jobs} voices={lib.voices} target={toolJob}/>}
       {page==='developer'&&<Developer lib={lib} t={t} listen={listen}/>}
       {page==='settings'&&<section><h2>OmniVoice · CPU</h2><p>{lib.model} · {lib.rate} Hz · {lib.loaded?t('Aktif','Loaded'):t('Siaga','Standby')}</p>
         <div className="row"><strong>{t('Statistik','Dashboard')}</strong>

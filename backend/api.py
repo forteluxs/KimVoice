@@ -14,6 +14,8 @@ from .openvoice_adapter import OpenVoice
 from .voiceswap import VoiceSwap
 from .separation import VocalSeparator
 from .workshop import Workshop
+from . import transcript_routes, transcript_sources
+from .transcription import Transcriber
 from .developer import Developer
 from .public import public_routes
 from .domain import Alternatives, Comparison, Dataset, Key, ProfileEdit, Project, Remix, Render, Selection, Training, Voice, uid
@@ -34,7 +36,11 @@ def install(app, root, engine, version, providers=None):
     provider = OpenVoice(ROOT/"vendor/OpenVoice",directory("KIMVOICE_MODELS","models")/"openvoice-v2")
     workshop = Workshop(root,db,engine,separator,production.clip,VoiceSwap(provider,separator))
 
+    transcriber = Transcriber(root,engine,transcript_sources.youtube)
+
     def execute(kind,key,payload,tick):
+        if kind=="transcript":
+            return transcriber.run(payload,tick)
         if kind=="tool":
             return workshop.execute(key,payload,tick)
         return production.execute(kind,key,payload,tick)
@@ -249,6 +255,7 @@ def install(app, root, engine, version, providers=None):
                     pass
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
+    api.include_router(transcript_routes.routes(root,queue,get))
     api.include_router(tool_routes.routes(root,db,get,queue,weights,provider.available))
     api.include_router(studio_routes.routes(root,db,get,queue))
     app.include_router(api)
