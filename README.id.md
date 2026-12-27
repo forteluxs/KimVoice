@@ -33,6 +33,8 @@ OmniVoice diperlukan saat server mulai. Whisper digunakan untuk transkripsi dan 
 
 | Fitur | Panduan |
 | --- | --- |
+| Kloning rekaman panjang dan seleksi referensi | [Panduan P14](docs/P14.md) · Pustaka suara → Multi-referensi |
+| Narasi Indonesia, Arab dan Inggris | [Pelafalan per segmen dan pembersihan audio](docs/P13.md) |
 | Evaluasi suara, benchmark TTS dan tanya audio | [Panduan](docs/P12.md) · `bash setup-evaluation.sh` setelah setup transkrip · [Audit](docs/AUDIT-P12.md) |
 | Analisis transkrip, pembicara, terjemahan dan draf konten | [Panduan](docs/P11.md) · `bash setup-transcripts.sh` |
 | VoxCPM2, Voice Inspector dan Auto Repair | [Panduan](docs/P9.md) · `bash setup-voxcpm2.sh` untuk VoxCPM2 |

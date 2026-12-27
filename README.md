@@ -84,6 +84,10 @@ Whisper runs locally. Search the transcript, click a timestamp to listen, or exp
 
 For **local transcript analysis**, run `bash setup-transcripts.sh` once in the project directory and restart KimVoice. Open a transcript in **YouTube & long audio** to label speakers, edit text, browse chapters and highlights, translate between English and Indonesian, or draft summaries, articles, captions and voice-over scripts. Export PDF, DOCX, Markdown or JSON. Review AI drafts against the recording before publication. [Models and workflow in Indonesian](docs/P11.md).
 
+For **long voice samples**, open **Voice library → Multi-reference** to review speaker groups and compare cloned voices. [Setup and limitations](docs/P14.md).
+
+For **multilingual narration**, choose OmniVoice and set the language of each segment to Indonesian, Arabic or English. [Pronunciation and audio cleanup](docs/P13.md).
+
 For **Indonesian voice evaluation**, run `bash setup-evaluation.sh` after the transcript setup. Open **Menu → Voice evaluation** to compare up to eight recordings or local TTS runs against one script. Review word timing, WER, CER, estimated quality, speaker similarity and synthesis speed. In **Transcription**, use **Ask audio** or **Audio description** for local questions and answers. [Evaluation guide and limitations](docs/P12.md). [Audit results](docs/AUDIT-P12.md).
 
 For **short recordings with caption editing or dubbing**, follow these steps.

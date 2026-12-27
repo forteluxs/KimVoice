@@ -15,6 +15,9 @@ PHONES = {"ny":"ɲ","ng":"ŋ","sy":"ʃ","kh":"x","c":"tʃ","j":"dʒ","g":"ɡ",
 LOANS = {"software":"s ɔ f t w ɛ r","podcast":"p ɔ d k a s t","youtube":"j u t u b",
          "online":"ɔ n l aɪ n","email":"i m eɪ l","browser":"b r aʊ z ə r"}
 
+# Reading hints change spelling for synthesis. Preserve the target loan phonemes.
+LOANS.update({normalize(word,{},"id",True).lower():ipa for word,ipa in LOANS.items()})
+
 
 def g2p(text):
     result = []

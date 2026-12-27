@@ -1,3 +1,4 @@
+import {References} from './CloneStudio'
 import {useState} from 'react'
 import {api,media} from './api'
 import type {Translate,Voice} from './model'
@@ -44,6 +45,7 @@ export function Profiles({voices,t,apply,refresh}:Props){
           className={v.favorite?'starred':''} onClick={()=>update({...v,favorite:!v.favorite})}>{v.favorite?'★':'☆'}</button>
         {!v.archived&&<button onClick={()=>apply(v.id)}>{t('Pakai di naskah','Apply to script')} →</button>}
       </div>
+      {v.references&&<References refs={v.references} t={t}/>}
       {v.notes&&<p>{v.notes}</p>}
       <audio controls preload="none" src={media(v.id)}/>
       <details><summary>{t('Transkrip','Transcript')}</summary>{v.transcript}</details>

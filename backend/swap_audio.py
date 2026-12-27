@@ -4,7 +4,7 @@ import parselmouth as pm
 from parselmouth.praat import call
 from scipy.ndimage import uniform_filter1d
 
-from .audio import RATE, ffmpeg
+from .audio import DECLICK, RATE, ffmpeg
 
 
 def pitch_frames(samples):
@@ -59,7 +59,7 @@ def pitch_distance(source, output):
 
 
 def restore(source, output, mode):
-    filters = "adeclick=t=6:m=s"
+    filters = DECLICK
     if mode=="soft":
         filters += ",highshelf=f=5800:g=-5,lowpass=f=8900"
     ffmpeg("-i",source,"-af",filters,"-c:a","pcm_f32le",output)

@@ -32,11 +32,11 @@ def video_id(url):
     return key
 
 
-def normalize(file, destination):
+def normalize(file, destination, *, rate=SAMPLE_RATE):
     with TemporaryDirectory(dir=destination.parent) as tmp:
         wav = Path(tmp)/"normalized.wav"
         external("ffmpeg",file,"-map","0:a:0","-vn","-t",MAX_SECONDS+1,"-ac",1,
-                 "-ar",SAMPLE_RATE,"-c:a","pcm_s16le","-map_metadata","-1",wav,timeout=600)
+                 "-ar",rate,"-c:a","pcm_s16le","-map_metadata","-1",wav,timeout=600)
         info = sf.info(wav)
         if not .05<=info.duration<=MAX_SECONDS:
             raise ValueError("Durasi audio / Audio duration 0.05 s – 4 h")

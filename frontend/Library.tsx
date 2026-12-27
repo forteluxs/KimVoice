@@ -1,5 +1,6 @@
 import {useState,useEffect} from 'react'
 import {Training,AdapterCard} from './Training'
+import {CloneImport} from './CloneStudio'
 import {Profiles} from './Profiles'
 import {api} from './api'
 import type {Library,Translate} from './model'
@@ -17,7 +18,7 @@ export function Voices({refresh,library,t,submit,useVoice}:Props){
     'female':'Perempuan','male':'Laki-laki','young adult':'Dewasa muda','middle-aged':'Paruh baya',
     'elderly':'Lansia','moderate pitch':'Sedang','low pitch':'Rendah','high pitch':'Tinggi'
   }
-  const modes={clone:t('Kloning','Clone'),design:t('Desain','Design'),training:'LoRA'}
+  const modes={clone:t('Kloning','Clone'),long:t('Multi-referensi','Multi-reference'),design:t('Desain','Design'),training:'LoRA'}
   return <div className="workspace">
     <section>
       <Profiles voices={library.voices} t={t} apply={useVoice} refresh={refresh}/>
@@ -25,6 +26,7 @@ export function Voices({refresh,library,t,submit,useVoice}:Props){
     </section>
     <aside className="panel">
       <div className="row">{Object.entries(modes).map(([key,label])=><button type="button" className={key===mode?'active':''} key={key} onClick={()=>{if(mode!==key){setSample('');setMode(key)}}}>{label}</button>)}</div>
+      {mode==='long'?<CloneImport t={t} submit={submit}/>:<>
       <label>{t('Nama profil','Profile name')}<input name="name" required maxLength={150} value={name} onChange={e=>setName(e.target.value)}/></label>
       {mode==='training'?<Training name={name} voices={library.voices} t={t} submit={submit}/>:<form onSubmit={e=>{
         e.preventDefault()
@@ -51,7 +53,7 @@ export function Voices({refresh,library,t,submit,useVoice}:Props){
       </>}
       <p>{t('Gunakan rekaman yang lo punya izin pakai.','Use recordings you have permission to use.')}</p>
       <button className="primary" disabled={!name.trim()}>{t('Buat profil','Create profile')}</button>
-      </form>}
+      </form>}</>}
     </aside>
   </div>
 }

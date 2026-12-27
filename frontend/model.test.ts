@@ -1,6 +1,6 @@
 import cases from "./segmentation.json"
 import {expect,it} from 'vitest'
-import {scene,split,fromVideo,toVideo,type Render} from './model'
+import {scene,quickProject,split,fromVideo,toVideo,type Render} from './model'
 it('keeps punctuation and speaker, leaves decimal numbers intact',()=>{
   const parts=split(scene('Halo, apa kabar? 12.34.\nBaik!','voice'),true)
   expect(parts.map(p=>p.text)).toEqual(['Halo,','apa kabar?','12.34.','Baik!'])
@@ -40,4 +40,17 @@ it('shares sentence boundaries with the v1 speech endpoint',()=>{
   for(const [text,expected] of cases){
     expect(split(scene(text as string),false).map(s=>s.text)).toEqual(expected)
   }
+})
+it('preserves the language when splitting Arabic questions and commas',()=>{
+  const parts=split({...scene('أهلاً، كيف حالك؟ بخير.'),language:'ar'},true)
+  expect(parts.map(s=>s.text)).toEqual(['أهلاً،','كيف حالك؟','بخير.'])
+  expect(parts.every(s=>s.language==='ar')).toBe(true)
+})
+
+it('carries quick speech settings into each segment without changing the script',()=>{
+  const p=quickProject('كيف حالك؟ بخير.','ar',true,'voice')
+  expect(p).toMatchObject({language:'ar',natural:true,title:'كيف حالك؟ بخير.'})
+  expect(p.scenes.map(s=>s.voice)).toEqual(['voice','voice'])
+  expect(p.scenes.map(s=>s.text)).toEqual(['كيف حالك؟','بخير.'])
+  expect(quickProject('Hello','en',false,null).scenes[0].voice).toBeNull()
 })

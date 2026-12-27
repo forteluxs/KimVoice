@@ -69,7 +69,7 @@ class Queue:
         with self.lock:
             job = self.repo.get("job",key)
             # A render may finish encoding after its last cancellation checkpoint.
-            if (job["kind"] in ("render","transcript","analysis","evaluation") and job["state"]=="stopping"
+            if (job["kind"] in ("render","transcript","analysis","evaluation","clone_scan") and job["state"]=="stopping"
                     and changes.get("state") in ("done","failed")):
                 changes = {"state":"cancelled"}
             revision = job.pop("revision")

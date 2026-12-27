@@ -31,7 +31,9 @@ export function Training({voices,t,name,submit}:{voices:Voice[],t:Translate,name
     catch(e){setReport(undefined);setError((e as Error).message)}
     finally{setChecking(false)}
   }
-  const available=voices.filter(v=>!v.archived||v.id in texts)
+  const available=voices.flatMap(v=>(v.references?.map((r,i)=>({
+    id:r.id,name:v.name+' · '+(i+1)+' · '+r.language.toUpperCase(),transcript:r.transcript
+  }))??[v]).filter(r=>!v.archived||r.id in texts))
   const valid=samples.length>0&&samples.length<=100&&samples.every(k=>texts[k].trim())
   return <form onSubmit={e=>{
     e.preventDefault()
@@ -65,7 +67,7 @@ export function Training({voices,t,name,submit}:{voices:Voice[],t:Translate,name
     {report&&<p>{t('Pemeriksaan teknis selesai. Pastikan pembicara dan transkrip sesuai lewat uji dengar.','Technical checks complete. Listen to verify the speaker and transcripts.')}</p>}
     <div className="pair">
       <label>{t('Langkah','Steps')}<input required type="number" min={Math.max(1,samples.length)} max="1000" value={steps} onChange={e=>setSteps(+e.target.value)}/></label>
-      <label>{t('Bahasa','Language')}<select name="language"><option value="id">Indonesia</option><option value="en">English</option></select></label>
+      <label>{t('Bahasa','Language')}<select name="language"><option value="id">Indonesia</option><option value="en">English</option><option value="ar">العربية</option></select></label>
     </div>
     <details><summary>{t('Parameter LoRA','LoRA settings')}</summary>
       <label>Rank<select name="rank" defaultValue="4">{[2,4,8,16].map(n=><option key={n}>{n}</option>)}</select></label>
@@ -80,7 +82,8 @@ export function Training({voices,t,name,submit}:{voices:Voice[],t:Translate,name
 export function AdapterCard({adapter:a,library,t,submit}:{adapter:Library['adapters'][number],library:Library,t:Translate,submit:Submit}){
   const refs=library.voices.filter(v=>!v.archived)
   const [selected,set]=useState('')
-  const reference=[selected,...a.samples,refs[0]?.id].find(id=>refs.some(v=>v.id===id))
+  const sources=a.samples.map(id=>refs.find(v=>v.references?.some(r=>r.id===id))?.id??id)
+  const reference=[selected,...sources,refs[0]?.id].find(id=>refs.some(v=>v.id===id))
   const compatible=a.base===library.model
   return <article className="adapter">
     <h3>LoRA · {a.name}</h3>
@@ -95,7 +98,7 @@ export function AdapterCard({adapter:a,library,t,submit}:{adapter:Library['adapt
         <label>{t('Acuan suara','Voice reference')}<select value={reference} onChange={e=>set(e.target.value)}>
           {refs.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
         <label>{t('Naskah uji A/B','A/B test script')}<textarea required name="text" maxLength={300} rows={2}
-          defaultValue={a.language==='en'?'Why is that?':'Mengapa demikian?'}/></label>
+          defaultValue={a.language==='ar'?'كيف حالك؟':a.language==='en'?'Why is that?':'Mengapa demikian?'}/></label>
         <label>Seed<input type="number" required min="0" max="2147483647" name="seed" defaultValue={a.seed??42}/></label>
         <div className="row"><button className="primary">{t('Bandingkan A/B','Compare A/B')}</button>
           <button type="button" onClick={()=>submit(api('design',{adapter:a.id,name:a.name,reference}))}>{t('Buat profil dari adapter','Create profile from adapter')}</button></div>

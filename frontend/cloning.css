@@ -1,0 +1,10 @@
+.cloneReview,.cloneRow,.cloneGrid{display:grid;gap:12px;min-width:0;margin-block:14px}
+.cloneGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:start}
+.cloneRow{background:var(--bg);border:1px solid var(--border);padding:15px;border-radius:16px;overflow-wrap:anywhere;gap:8px;margin:4px 0}
+.cloneRow audio{margin:0;min-width:0}
+.cloneRow textarea{min-height:84px}
+.cloneReview input[type=checkbox]{flex-shrink:0}
+.cloneReview .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cloneReview select{width:100%;max-width:none;padding:9px 6px;font-size:14px}
+.cloneReview .cloneRow textarea{margin:0;font-size:15px}
+@media(max-width:460px){.cloneReview .pair{grid-template-columns:1fr}}

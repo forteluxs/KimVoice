@@ -1,56 +1,12 @@
-import {useRef,useState} from 'react'
-import {media} from './api'
-import {PixelWaves,VoiceArt} from './SoundArt'
-import type {Job,Library,ProjectRef,Translate,Voice} from './model'
+import {QuickSpeech,type QuickProps} from './QuickSpeech'
+import type {Job,Library,ProjectRef,Translate} from './model'
 
-type Props={
+type Props=QuickProps & {
   lib:Library, jobs:Job[], t:Translate, go:(page:string)=>void,
   load:(item:ProjectRef)=>void, listen:(id:string)=>void, resume:boolean,openTool:(id:string)=>void
 }
 
-function VoicePreview({voices,t,open}:{voices:Voice[],t:Translate,open:()=>void}){
-  const [index,pick]=useState(0)
-  const [playing,setPlaying]=useState(false)
-  const [failed,fail]=useState(false)
-  const player=useRef<HTMLAudioElement>(null)
-  const voice=voices[index]??voices[0]
-  function step(delta:number){
-    player.current?.pause()
-    setPlaying(false)
-    fail(false)
-    pick((index+delta+voices.length)%voices.length)
-  }
-  function toggle(){
-    const audio=player.current
-    if(!audio)return
-    if(!audio.paused){audio.pause();return}
-    fail(false)
-    void audio.play().catch(()=>{if(player.current===audio)fail(true)})
-  }
-  return <div className={'audition'+(playing?' sounding':'')}>
-    <VoiceArt/>
-    <div className="row spread">
-      <button className="collection" onClick={open}>{t('Profil suara','Voice profiles')} · {voices.length} ↗</button>
-      {voices.length>1&&<div className="row">
-        <button aria-label={t('Suara sebelumnya','Previous voice')} onClick={()=>step(-1)}>←</button>
-        <button aria-label={t('Suara berikutnya','Next voice')} onClick={()=>step(1)}>→</button>
-      </div>}
-    </div>
-    {voice?<div className="sample">
-      <audio key={voice.id} ref={player} preload="none" src={media(voice.id)}
-        onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)}/>
-      <button className="playSample" onClick={toggle} aria-label={playing?t('Jeda','Pause'):t('Putar contoh','Play sample')}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-          <path d={playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12L6 21Z'}/>
-        </svg>
-      </button>
-      <div className="grow" aria-live="polite"><strong>{voice.name}</strong>
-        <span>{failed?t('Gagal memutar. Cek pustaka suara.','Playback failed. Check the library.'):t('Pratinjau suara','Voice preview')}</span></div>
-    </div>:<button onClick={open}>{t('Tambahkan profil pertama','Add your first profile')} ↗</button>}
-  </div>
-}
-
-export function Dashboard({lib,jobs,t,go,load,listen,resume,openTool}:Props){
+export function Dashboard({lib,jobs,t,go,load,listen,resume,openTool,...quick}:Props){
   const audio=jobs.filter(j=>j.kind==='render'&&j.state==='done')
   const date=new Intl.DateTimeFormat(t('id-ID','en-GB'),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
   const groups=[
@@ -66,19 +22,16 @@ export function Dashboard({lib,jobs,t,go,load,listen,resume,openTool}:Props){
     else if(item.kind==='tool')openTool(item.id)
     else listen(item.id)
   }
-  return <>
+  return <div className="homeStudio">
     <div className="welcome">
-      <PixelWaves/>
       <h1>{t('Studio','Voice')} <em>{t('suara','studio')}</em></h1>
-      <p>{t('Ubah naskah jadi narasi, buat profil suara, atau ganti suara dalam video.','Turn scripts into narration, create voice profiles, or swap voices in video.')}</p>
-      <div className="row">
-        <button className="primary" onClick={()=>go('edit')}>{resume?t('Lanjutkan draf','Continue draft'):t('Tulis naskah','Write a script')} →</button>
-        <button onClick={()=>go('voices')}>＋ {t('Tambah suara','Add voice')}</button>
+      <div>
+        <p>{t('Pilih suara dan tulis naskah. Buat narasi langsung di perangkatmu.','Choose a voice and write your script. Generate speech on your device.')}</p>
+        <button onClick={()=>go('edit')}>{resume?t('Lanjutkan draf','Continue draft'):t('Buka editor lengkap','Open full editor')} →</button>
       </div>
     </div>
-    <div className="overview">
-      <VoicePreview t={t} voices={lib.voices.filter(v=>!v.archived)} open={()=>go('voices')}/>
-      <div className="recent">
+    <QuickSpeech {...quick} t={t} go={go} voices={lib.voices.filter(v=>!v.archived)}/>
+    <div className="recent">
         {groups.map(({page,title,items,icon})=><div className="activity" key={page}>
           <div className="row">
             <h2>{title}</h2><small>{items.length}</small>
@@ -92,7 +45,6 @@ export function Dashboard({lib,jobs,t,go,load,listen,resume,openTool}:Props){
             <span>{item.title}</span><small>{!('kind' in item)?'v'+item.revision:date.format(new Date(item.created))}</small>
             <span aria-hidden="true">{page==='jobs'?'▶':'↗'}</span></button>)}
         </div>)}
-      </div>
     </div>
-  </>
+  </div>
 }

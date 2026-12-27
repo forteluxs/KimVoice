@@ -4,13 +4,14 @@ from pydantic import Field, model_validator
 from .domain import Name, Project, Record, Scene, SpeechModel
 from .narration import Narration
 from .segmentation import sentences
+from .pronunciation import SpeechLanguage
 
 
 class Options(Record):
     title: Name = "KimVoice"
     model: SpeechModel = "omnivoice"
     voice_id: Name | None = None
-    language: Literal["id","en","auto"] = "id"
+    language: SpeechLanguage = "id"
     style: Narration = Narration.ORIGINAL
     speed: float = Field(1,ge=.6,le=1.5)
     steps: int = Field(16,ge=4,le=64)

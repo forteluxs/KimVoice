@@ -6,7 +6,7 @@ from difflib import SequenceMatcher
 
 def intent(text):
     value = text.casefold().rstrip(' ”’"\')')
-    if value.endswith("?"):
+    if value.endswith(("?","؟")):
         return "question"
     if value.endswith("!"):
         return "emphasis"

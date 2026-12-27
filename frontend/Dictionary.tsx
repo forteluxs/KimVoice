@@ -28,8 +28,9 @@ export function Dictionary({natural,language,values,save,t}:Props){
   return <details><summary>{t('Kamus pelafalan','Pronunciation')} · {Object.keys(values).length}</summary>
     <p>{t('Frasa terpanjang dipakai lebih dulu. Coba e, é, è, atau ê lalu dengarkan hasilnya. Subtitle tetap asli.',
       'Longest phrase first. Try e, é, è, or ê and listen. Subtitles keep the original spelling.')}</p>
+    {language==='id'&&<small>{t('Narasi natural membantu membaca salam Arab dan istilah Inggris seperti AI. Untuk satu kalimat penuh, pilih bahasa di segmen.','Natural narration helps read Arabic greetings and English terms like AI. Set the segment language for a full sentence.')}</small>}
     <label>{t('Kata atau frasa','Word or phrase')}<input maxLength={150} placeholder="buah apel" dir="auto" value={word} onChange={e=>setWord(e.target.value)}/></label>
-    <label>{t('Dibaca','Read as')}<input maxLength={150} placeholder="buah apél" value={say} onChange={e=>setSay(e.target.value)}/></label>
+    <label>{t('Dibaca','Read as')}<input maxLength={150} placeholder="buah apél" dir="auto" value={say} onChange={e=>setSay(e.target.value)}/></label>
     <button disabled={!word.trim()||!say.trim()} onClick={store}>{custom(word.trim())?t('Perbarui','Update'):t('Simpan aturan','Save rule')}</button>
     <input type="search" placeholder={t('Cari kamus…','Search dictionary…')} value={query} onChange={e=>search(e.target.value)}/>
     <div className="rules">

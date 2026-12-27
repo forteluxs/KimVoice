@@ -1,6 +1,7 @@
 """Indonesian reading rules. Only effective speech, never the captions, passes through here."""
 import re
 from functools import lru_cache
+from .pronunciation import ARABIC_SYMBOLS, ENGLISH_SYMBOLS, INITIALS_EN, INITIALS_ID, MIXED
 
 WORDS = "nol satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas".split()
 
@@ -45,27 +46,43 @@ def quantity(m):
 
 
 def defaults(language, natural=False):
+    if language=="ar":
+        return dict(ARABIC_SYMBOLS)
+    if language=="en":
+        return {**ENGLISH_SYMBOLS, **(INITIALS_EN if natural else {})}
     if language != "id":
         return dict(SYMBOLS)
     return {**SYMBOLS, **INDONESIAN, **(CONTEXT if natural else {})}
 
 
+MARKS = re.compile("[\u064b-\u065f\u0670]")
+
+
 @lru_cache(maxsize=24)
-def rules(entries):
+def rules(entries, initials=()):
     # A single substitution pass prevents cascading replacements.
     pairs = {key.casefold(): value for key,value in entries}
     ordered = sorted(pairs,key=len,reverse=True)
-    terms = [(r"(?<!\w)" if key[0].isalnum() else "") + re.escape(key) +
-             (r"(?!\w)" if key[-1].isalnum() else "") for key in ordered]
+    terms = []
+    for key in ordered:
+        literal = re.escape(key)
+        if key in initials:
+            literal = "(?-i:"+literal.upper()+")"
+        # Ignore vowel marks only inside known phrases. Leave other Arabic intact.
+        if re.search("[أ-ي]",key):
+            literal = re.sub("[أ-ي]",lambda m:m[0]+MARKS.pattern+"*",literal)
+        terms.append((r"(?<!\w)" if key[0].isalnum() else "") + literal +
+                     (r"(?!\w)" if key[-1].isalnum() else ""))
     return re.compile("|".join(terms),re.I), pairs
 
 
 CONTEXT = {
+    **MIXED, **INITIALS_ID,
     "membeli apel":"mêmbêli apél", "kebun apel":"kêbun apél",
     "apel siang":"apèl siang", "apel sore":"apèl soré",
     "teras depan":"téras dêpan",
     "seret kursi":"sérét kursi", "rezeki seret":"rêzêki sêrêt",
-    "الحمد لله":"Alhamdulillah", "الْحَمْدُ لِلَّهِ":"Alhamdulillah", "إن شاء الله":"insya Allah",
+    "الحمد لله":"Alhamdulillah", "إن شاء الله":"insya Allah",
     "سبحان الله":"subhanallah", "رضي الله عنه":"radhiyallahu anhu",
     "Al-Fatihah":"Al Fatihah", "At-Taubah":"At Taubah", "Al-Hadid":"Al Hadid",
     "makan apel":"makan apél", "jus apel":"jus apél", "pohon apel":"pohon apél",
@@ -86,8 +103,16 @@ def normalize(text, dictionary, language, natural=False):
     if language=="id" and not any(k.casefold()=="dr." for k in dictionary):
         text = re.sub(r"(?<!\w)dr\.", "dokter", text)
     entries = (*standard.items(), *dictionary.items())
-    pattern, pairs = rules(entries)
-    text = pattern.sub(lambda m: pairs.get(m[0].casefold(), m[0]), text)
+    overrides = {key.casefold() for key in dictionary}
+    initials = tuple(k.casefold() for k in INITIALS_ID if k in standard and k.casefold() not in overrides)
+    if language=="en":
+        # Legacy Studio drafts include SAW. Do not rewrite the English verb "saw".
+        initials += tuple(k.casefold() for k in dictionary if k.isascii() and k.isalpha() and k.isupper())
+    pattern, pairs = rules(entries,initials)
+    def replace(match):
+        key = match[0].casefold()
+        return pairs.get(key,pairs.get(MARKS.sub("",key),match[0]))
+    text = pattern.sub(replace, text)
     if language == "id":
         # Keep an invalid date intact instead of reading its parts as quantities.
         text = NUMERIC.sub(lambda m: date_words(m) if m[1] else quantity(m), text)

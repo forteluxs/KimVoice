@@ -2,7 +2,7 @@
 from statistics import median
 
 from .analysis_audio import measure
-from .intelligence import review_tokens, words
+from .intelligence import review_tokens
 from .evaluation.alignment import accuracy, tokens
 from .evaluation.ranking import rank
 
@@ -27,9 +27,9 @@ class Reviewer:
         heard = self.transcribe(path) if self.project.quality=="asr" else None
         expected = self.project.speech(scene)["text"].removeprefix("[sigh] ").removeprefix("[laughter] ")
         baseline = self.baseline(scene.voice)
-        tokenize = tokens if self.project.language=="id" else words
-        target = tokenize(expected)
-        actual = tokenize(heard) if heard is not None else None
+        language = scene.language or self.project.language
+        target = tokens(expected,language)
+        actual = tokens(heard,language) if heard is not None else None
         flags = review_tokens(stats,target,actual,baseline)
         metrics = accuracy(target,actual) if actual is not None else {}
         return dict(**metrics,flags=flags, heard=heard, pitch=stats["pitch"], peak=stats["peak"],

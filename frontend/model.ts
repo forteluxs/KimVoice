@@ -1,8 +1,9 @@
-export type Voice = {revision:number,notes?:string,category?:string,favorite?:boolean,archived?:boolean,id:string,name:string,design:string,transcript:string,adapter:string|null}
+export type Reference={id:string,start:number,seconds:number,score:number,mos:number|null,consistency:number|null,speaker:number,transcript:string,language:string,style:string}
+export type Voice = {references?:Reference[],revision:number,notes?:string,category?:string,favorite?:boolean,archived?:boolean,id:string,name:string,design:string,transcript:string,adapter:string|null}
 export type ProjectRef = {id:string,title:string,revision:number}
 export type Library = {providers?:string[],voices:Voice[],adapters:{id:string,name:string,loss:number,samples:string[],steps:number,language:string,base:string,seconds?:number,rank?:number,learning_rate?:number,seed?:number}[],projects:ProjectRef[],model:string,loaded:boolean,rate:number}
 export type Scene = {
-  speaker?:string|null,reading?:string|null,visual?:string, direction?:string, rule?:string,
+  language?:string|null,speaker?:string|null,reading?:string|null,visual?:string, direction?:string, rule?:string,
   text:string, chapter:string, voice:string|null, speed:number, pause:number|null,
   paragraph:boolean, gain:number, trim_start:number,trim_end:number,tone:string,take:string|null
 }
@@ -33,6 +34,12 @@ export const blank = ():Project=>({
   dictionary:{'SWT':'subhanahu wa taala','SAW':'sallallahu alaihi wasallam'}
 })
 
+export function quickProject(text:string,language:string,natural:boolean,voice:string|null):Project {
+  const script=text.trim()
+  const title=Array.from(script.split('\n')[0]).slice(0,70).join('')
+  return {...blank(),language,natural,title,scenes:split(scene(script,voice),false)}
+}
+
 export function split(source:Scene, commas:boolean) {
   if(source.reading)return [source]
   const lines=source.text.trim().split(/\n+/).filter(line=>line.trim())
@@ -43,7 +50,7 @@ export function split(source:Scene, commas:boolean) {
       part+=(part?' ':'')+word
       const tail=word.replace(/[”"'’»)\]]+$/u,'')
       if(/^(?:dr|prof|mr|mrs|ms|ust|qs|no|jl|drs|sdr|h|hj|[A-Z]|(?:[a-z]\.)+[a-z])\.$/i.test(tail))continue
-      if((tail.endsWith("—") && part!=="—")||/[.!?…:;]$/.test(tail)||(commas&&tail.endsWith(','))){
+      if((tail.endsWith("—") && part!=="—")||/[.!?؟؛…:;]$/.test(tail)||(commas&&/[,،]$/.test(tail))){
         chunks.push(part)
         part=''
       }

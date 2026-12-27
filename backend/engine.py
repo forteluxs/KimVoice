@@ -18,6 +18,10 @@ def seeded(seed):
         random.setstate(state)
 
 
+def model_language(code):
+    return "arb" if code=="ar" else code
+
+
 class OmniEngine:
     def __init__(self, checkpoint: Path):
         self.checkpoint = checkpoint
@@ -65,12 +69,21 @@ class OmniEngine:
         return self._segments(samples,rate,language,True)
 
     def _segments(self,samples,rate,language,timestamps):
+        return self._recognize(samples,rate,language,return_timestamps=timestamps)["chunks"]
+
+    def _recognize(self,samples,rate,language,**output):
         options = {"task":"transcribe"}
         if language!="auto":
             options["language"] = language
-        result = self._asr()._asr_pipe({"array":samples,"sampling_rate":rate},
-            return_timestamps=timestamps,generate_kwargs=options)
-        return result["chunks"]
+        return self._asr()._asr_pipe({"array":samples,"sampling_rate":rate},
+                                     generate_kwargs=options,**output)
+
+    def identify(self,samples,rate,language):
+        result = self._recognize(samples,rate,language,return_language=True)
+        if language=="auto":
+            label = next((c["language"] for c in result.get("chunks",[]) if c.get("language")),"")
+            language = {"indonesian":"id","english":"en","arabic":"ar"}.get(label.lower(),"auto")
+        return result["text"].strip(),language
 
     def transcribe(self, path):
         model = self._asr()
@@ -83,6 +96,8 @@ class OmniEngine:
         from omnivoice import VoiceClonePrompt
         model = self.load(adapter)
         kw = dict(request)
+        if "language" in kw:
+            kw["language"] = model_language(kw["language"])
         seed = kw.pop("seed", None)
         transcript = kw.pop("prompt_text", None)
         if prompt:
@@ -127,7 +142,7 @@ def fit(model, spec, samples, dest, tick):
     for i in range(spec.steps):
         tick(i, spec.steps)
         prompt = prompts[i % len(prompts)]
-        batch = processor({"label": {"text": prompt.ref_text, "language_id": spec.language},
+        batch = processor({"label": {"text": prompt.ref_text, "language_id": model_language(spec.language)},
                            "audio_tokens": prompt.ref_audio_tokens})
         length = batch.pop("length")
         optim.zero_grad(set_to_none=True)

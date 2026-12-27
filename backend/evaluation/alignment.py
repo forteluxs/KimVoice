@@ -15,8 +15,8 @@ def accuracy(expected,actual):
                 extra=counts["insert"],substitutions=counts["replace"])
 
 
-def tokens(text):
-    return words(normalize(text,{},"id",True))
+def tokens(text,language="id"):
+    return words(normalize(text,{},language,True))
 
 
 def align(text,observations):

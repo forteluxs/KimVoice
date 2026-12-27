@@ -1,3 +1,4 @@
+import {CloneResult} from './CloneStudio'
 import {Evaluation} from './Evaluation'
 import {useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -18,6 +19,8 @@ import '@fontsource-variable/newsreader'
 import '@fontsource-variable/newsreader/wght-italic.css'
 import './style.css'
 import './studio.css'
+import './home.css'
+import type {QuickDraft} from './QuickSpeech'
 
 const storageKey='kimvoice.draft.v1'
 function initial():Draft{
@@ -29,7 +32,8 @@ function initial():Draft{
 function App(){
   const [english,language]=useState(localStorage.lang==='en')
   const t=(id:string,en:string)=>english?en:id
-  const [light,theme]=useState(localStorage.theme==='light')
+  const [light,theme]=useState(localStorage.theme!=='dark')
+  const [quick,setQuick]=useState<QuickDraft>({language:english?'en':'id',natural:true,voice:''})
   const [page,go]=useState('home')
   const [transcript,setTranscript]=useState('')
   function openTranscript(id=''){setTranscript(id);go('transcripts')}
@@ -61,6 +65,7 @@ function App(){
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
   ]
   const kindNames:Record<string,string>={
+    clone_scan:t('Analisis referensi','Reference scan'),clone_build:t('Kloning multi-referensi','Multi-reference clone'),
     transcript:t('Transkripsi','Transcription'),tool:t('Alat audio','Audio tool'),comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
     render:t('Sintesis','Synthesis'),load:t('Muat model','Load model'),release:t('Lepas model','Unload model')
   }
@@ -133,13 +138,14 @@ function App(){
     setToolJob(id)
     go('tools')
   }
+  function navigate(id:string){
+    document.getElementById('studio-menu')?.hidePopover?.()
+    if(id==='transcripts')setTranscript('')
+    if(id==='tools')setToolJob('')
+    go(id)
+  }
   const tabButton=([id,path,name]:string[])=><button key={id} aria-current={id===page?'page':undefined}
-    onClick={()=>{
-      document.getElementById('studio-menu')?.hidePopover?.()
-      if(id==='transcripts')setTranscript('')
-      if(id==='tools')setToolJob('')
-      go(id)
-    }}>
+    onClick={()=>navigate(id)}>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>
     {name}{id==='jobs'&&active.length>0&&<b>{active.length}</b>}
   </button>
@@ -172,7 +178,9 @@ function App(){
     <main className={player?'playing':''}>
       {message&&<div role="alert" className="row notice"><span className="grow">{message}</span><button onClick={()=>notify('')}>×</button></div>}
       {current&&page!=='jobs'&&<button className="status" onClick={()=>go('jobs')}>{current.title} · {states[current.state]} · {current.progress}/{current.total}</button>}
-      {page==='home'&&<Dashboard openTool={openTool} lib={lib} jobs={jobs} t={t} go={go} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
+      {page==='home'&&<Dashboard openTool={openTool} lib={lib} jobs={jobs} t={t}
+        draft={quick} change={setQuick} busy={busy||!online||active.some(j=>j.id===pending.current)}
+        edit={open} generate={generate} go={navigate} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
       {page==='edit'&&<Editor hasVox={!!lib.providers?.includes('voxcpm2')} hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={editorVersion} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
       {page==='voices'&&<Voices refresh={refresh} library={lib} t={t} submit={submit} useVoice={voice=>{patch({provider:"omnivoice",scenes:p.scenes.map(x=>({...x,voice}))});go('edit')}}/>}
       {page==='projects'&&<Projects items={lib.projects} video={video} t={t} open={open} load={load}/>}
@@ -190,8 +198,9 @@ function App(){
           {j.state==='done'&&j.kind==='render'&&<button onClick={async()=>{
             await api('assets/render/'+j.id,{});setToolJob('');go('tools')
           }}>{t('Salin ke pustaka aset','Copy to asset library')}</button>}
-          {j.state==='done'&&['voice','training'].includes(j.kind)&&<button onClick={()=>go('voices')}>{t('Lihat profil','Library')}</button>}
+          {j.state==='done'&&['voice','training','clone_build'].includes(j.kind)&&<button onClick={()=>go('voices')}>{t('Lihat profil','Library')}</button>}
           </div>
+          {j.state==='done'&&['clone_scan','clone_build'].includes(j.kind)&&<CloneResult job={j} t={t} submit={submit}/>}
           {j.kind==='comparison'&&j.state==='done'&&<Comparison id={j.id} t={t}/>}
           <small>{kindNames[j.kind]??j.kind} · {new Date(j.created).toLocaleString()}</small>
           {active.includes(j)&&<progress max={j.total} value={j.progress}/>}

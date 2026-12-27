@@ -16,7 +16,7 @@ export function Natural({p,patch,t}:{p:Project,patch:(v:Partial<Project>)=>void,
   const breaks=stats?.gaps.filter(x=>x>=500)??[]
   return <div className="natural">
     <label className="check"><input type="checkbox" checked={!!p.natural} onChange={e=>patch({natural:e.target.checked})}/>{t('Narasi natural','Natural narration')}</label>
-    <small>{t('Atur tempo, akhir kalimat dan pelafalan sesuai konteks.','Adjust pace, endings and pronunciation to context.')}</small>
+    <small>{t('Atur tempo, akhir pertanyaan dan pelafalan. Aktifkan juga redam derau untuk mengurangi bunyi klik.','Adjust pace, question endings and pronunciation. Enable denoising too to reduce clicks.')}</small>
     <details><summary>{t('Jeda napas & referensi','Breaths & reference')}</summary>
       <p>{t('Pisahkan klausa panjang. Segmen dengan take, trim atau ejaan manual tetap utuh.','Split long clauses. Segments with takes, trims or manual readings stay intact.')}</p>
       <button disabled={working} onClick={()=>run(async()=>{

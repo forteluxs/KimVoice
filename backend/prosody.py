@@ -31,6 +31,11 @@ def reshape(sound, curve):
     times = np.array([call(pitch, "Get time from index", i+1) for i in range(count)])
     hz = np.array([call(pitch, "Get value at index", i+1) for i in range(count)])
     positions, shifts, factors = np.array(curve).T
+    if curve == CURIOUS:
+        # Avoid adding a second strong rise when the speaker already lifted the ending.
+        width = min(12,count//3)
+        rise = 12*np.log2(np.median(hz[-width:])/np.median(hz[-2*width:-width]))
+        shifts = shifts*np.clip(1-max(0,rise)/3,0,1)
     # Keep the contour near the final word on long sentences.
     start = times[0] if curve == CURIOUS else max(times[0], times[-1] - .85)
     anchors = start + positions * (times[-1] - start)

@@ -7,6 +7,7 @@ from typing import Protocol
 from . import audio, mastering
 from .analysis_audio import measure
 from .reviewer import Reviewer
+from .cloning.policy import select_reference
 from .intelligence import intent
 from .expression import resolve
 from .domain import Comparison, Engine, Render, Training, Voice
@@ -101,9 +102,17 @@ class Production:
             raise ValueError("Provider disabled")
         return provider, [project.provider, provider.url, provider.version]
 
-    def identities(self, project, scene):
+    def reference(self,project,scene):
+        if not scene.voice or project.provider!="omnivoice":
+            return None
+        refs = self.repo.get("voice",scene.voice).get("references")
+        return select_reference(refs,scene.language or project.language,scene) if refs else None
+
+    def identities(self, project, scene, reference=None):
         _, version = self.provider(project)
         request = project.speech(scene)
+        if reference:
+            version = [version,reference["id"]]
         def encode(speed):
             return json.dumps([CACHE_VERSION, version, {**request, "speed":speed},
                                scene.voice,scene.take],sort_keys=True)
@@ -116,16 +125,18 @@ class Production:
     def preview(self, project, index):
         scene = project.scenes[index]
         takes = {}
-        for signature in self.identities(project, scene):
+        reference = self.reference(project,scene)
+        for signature in self.identities(project, scene, reference):
             prefix = signature.rsplit(", ", 1)[0]+", "
             for variant, key in self.repo.variants(prefix):
                 if (self.files/f"{key}.wav").is_file():
                     take = json.loads(variant)[-1]
                     takes.setdefault(take, dict(take=take, file=key))
-        return dict(**project.speech(scene), intent=intent(scene.text), tone=resolve(scene.tone,scene.text), gap=project.gap(index), takes=list(takes.values()))
+        return dict(**project.speech(scene), reference=reference, intent=intent(scene.text), tone=resolve(scene.tone,scene.text), gap=project.gap(index), takes=list(takes.values()))
 
     def clip(self, project, scene, force=False, check=lambda:None):
-        signature, *legacy = self.identities(project, scene)
+        reference = self.reference(project,scene)
+        signature, *legacy = self.identities(project, scene, reference)
         if not force:
             for identity in (signature, *legacy):
                 cached = self.repo.cached(identity)
@@ -136,7 +147,8 @@ class Production:
         if scene.voice:
             voice = self.repo.get("voice", scene.voice)
             suffix = "wav" if project.provider=="voxcpm2" else "pt"
-            prompt = self.files/f"{scene.voice}.{suffix}"
+            selected = reference["id"] if reference else scene.voice
+            prompt = self.files/f"{selected}.{suffix}"
             if voice["adapter"]:
                 self.training.adapter(voice["adapter"])
                 adapter = self.files/voice["adapter"]

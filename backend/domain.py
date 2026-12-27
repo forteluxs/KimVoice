@@ -1,5 +1,6 @@
 """Project contracts and deterministic speech planning. No model or I/O."""
 from .speech import normalize
+from .pronunciation import SpeechLanguage
 from .expression import Tone, EXPRESSIONS, resolve, expression_curve
 from .intelligence import intent, PACE
 from .narration import Narration, STYLES, CURIOUS, contour
@@ -58,6 +59,7 @@ class Scene(MixSettings):
     rule: str = ""
     text: Text
     reading: Text | None = None
+    language: SpeechLanguage | None = None
     voice: Key | None = None
     chapter: Name = "01"
     speed: float = Field(1.0, ge=.6, le=1.5)
@@ -82,7 +84,7 @@ SpeechModel = Literal["omnivoice","laras","voxcpm2"]
 class Project(Record):
     provider: SpeechModel = "omnivoice"
     title: Name
-    language: Literal["id", "en", "auto"] = "id"
+    language: SpeechLanguage = "id"
     steps: int = Field(16, ge=4, le=64)
     enhance: bool = True
     narration: Narration = Narration.ORIGINAL
@@ -98,6 +100,8 @@ class Project(Record):
 
     @model_validator(mode="after")
     def check_provider(self):
+        if self.provider!="omnivoice" and (self.language=="ar" or any(s.language for s in self.scenes)):
+            raise ValueError("Gunakan OmniVoice untuk bahasa per segmen / Select OmniVoice for Arabic or segment languages")
         if self.provider=="voxcpm2" and any(s.tone in ("sigh","laugh") for s in self.scenes):
             raise ValueError("VoxCPM2 · Pilih ekspresi lain / Sigh and laugh require OmniVoice")
         if self.provider == "laras" and (self.language != "id" or any(
@@ -111,7 +115,7 @@ class Project(Record):
         if scene.pause is not None:
             return scene.pause
         if index + 1 == len(self.scenes):
-            return 0
+            return min(180,p.question) if self.natural and ending(scene)=="?" else 0
         if scene.chapter != self.scenes[index+1].chapter:
             return p.chapter
         if scene.paragraph:
@@ -145,7 +149,7 @@ class Project(Record):
         return gap
 
     def use_curious(self, scene):
-        return self.curious_questions and self.language == "id" and short_question(scene)
+        return self.curious_questions and (scene.language or self.language) == "id" and short_question(scene)
 
     def intonation(self, scene):
         tone = resolve(scene.tone,scene.text)
@@ -170,7 +174,8 @@ class Project(Record):
         return contour(style, mark)
 
     def speech(self, scene):
-        text = scene.reading or normalize(scene.text, self.dictionary, self.language, self.natural)
+        language = scene.language or self.language
+        text = scene.reading or normalize(scene.text, self.dictionary, language, self.natural)
         question_speed = .86 if self.contextual and short_question(scene) else .92
         tone = resolve(scene.tone,scene.text)
         prefix, ratio = {
@@ -182,7 +187,7 @@ class Project(Record):
         if self.natural and tone=="neutral":
             ratio *= PACE[intent(scene.text)]
         return dict(text=prefix+text, speed=round(scene.speed*ratio*(question_speed if ending(scene)=="?" else 1), 3),
-                    language=None if self.language=="auto" else self.language, num_step=self.steps)
+                    language=None if language=="auto" else language, num_step=self.steps)
 
 
 class Render(Record):
@@ -243,7 +248,7 @@ class Training(Dataset):
     rank: Literal[2,4,8,16] = 4
     learning_rate: float = Field(1e-4, ge=1e-6, le=1e-3)
     seed: int = Field(42, ge=0, le=2147483647)
-    language: Literal["id","en"] = "id"
+    language: Literal["id","en","ar"] = "id"
 
     @model_validator(mode="after")
     def coverage(self):
@@ -258,7 +263,7 @@ class Comparison(Record):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
     seed: int = Field(42, ge=0, le=2147483647)
     steps: int = Field(12, ge=4, le=64)
-    language: Literal["id","en"] = "id"
+    language: Literal["id","en","ar"] = "id"
 
 
 class Engine(Protocol):
@@ -284,7 +289,8 @@ CLOSERS = " ”\"’')»]"
 
 
 def ending(scene):
-    return scene.text.rstrip(CLOSERS)[-1:]
+    mark = scene.text.rstrip(CLOSERS)[-1:]
+    return {"؟":"?", "،":",", "؛":";"}.get(mark,mark)
 
 
 def short_question(scene):

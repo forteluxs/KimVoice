@@ -10,7 +10,7 @@ export function readPresets(raw:string|null):Record<string,Preset>{
     if(!entries||typeof entries!=='object'||Array.isArray(entries))return {}
     const valid:Record<string,Preset>=Object.create(null)
     for(const [name,p] of Object.entries(entries as Record<string,Preset>)){
-      if(!p||!p.dictionary||!p.pauses||!['id','en','auto'].includes(p.language)||
+      if(!p||!p.dictionary||!p.pauses||!['id','en','ar','auto'].includes(p.language)||
         !Number.isInteger(p.steps)||p.steps<4||p.steps>64||typeof p.enhance!=='boolean')continue
       const {narration,curious_questions,contextual,natural,language,steps,enhance,pauses,dictionary}=p
       valid[name]={narration,curious_questions,contextual,language,steps,enhance,pauses,dictionary}

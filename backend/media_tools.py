@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import soundfile as sf
 
-from .audio import RATE, ffmpeg
+from .audio import DECLICK, RATE, ffmpeg, fixed_length
 
 MAX_SECONDS = 600
 FORMATS = {"mp3":"libmp3lame","wav":"pcm_s16le","flac":"flac","aac":"aac","ogg":"libvorbis"}
@@ -69,7 +69,7 @@ def process(source, output, request):
         ffmpeg("-i",source,"-map_metadata",-1,"-c:a",FORMATS[request.format],output)
         return
     if request.action=="enhance":
-        cleanup = "adeclick=t=6:m=s," if request.adaptive else ""
+        cleanup = DECLICK+"," if request.adaptive else ""
         tracking = ":tn=1:gs=5" if request.adaptive else ""
         filters = (f"{cleanup}highpass=f=70,afftdn=nr={request.reduction}:nf=-40{tracking},"
                    "loudnorm=I=-16:TP=-1.5:LRA=11")
@@ -78,7 +78,7 @@ def process(source, output, request):
         formant = "preserved" if request.preserve_formants else "shifted"
         filters = f"rubberband=pitch={ratio}:formant={formant},alimiter=limit=0.95:level=0:latency=1"
     count = sf.info(source).frames
-    ffmpeg("-i",source,"-af",f"{filters},aresample={RATE},apad,atrim=end_sample={count}",output)
+    ffmpeg("-i",source,"-af",fixed_length(filters,count),output)
 
 
 def fit(source, dest, frames):

@@ -10,6 +10,18 @@ import numpy as np
 import soundfile as sf
 
 RATE = 24000
+DECLICK = "adeclick=t=6:m=s"
+
+
+def fixed_length(filters,frames):
+    return f"{filters},aresample={RATE},apad,atrim=end_sample={frames}"
+
+
+def apply_gain(samples,db):
+    # A single gain for the entire segment avoids flattening peaks after pitch shaping.
+    peak = float(np.max(abs(samples)))
+    gain = 10**(db/20)
+    return samples*(min(gain,.99/peak) if peak else gain)
 
 
 def ffmpeg(*args):
@@ -66,7 +78,7 @@ def mix(project, tracks, base):
                 fade = min(120,len(x)//2)
                 x[:fade] *= np.linspace(0,1,fade)
                 x[-fade:] *= np.linspace(1,0,fade)
-                output.write(np.clip(x*10**(scene.gain/20),-.99,.99))
+                output.write(apply_gain(x,scene.gain))
                 start = round(frames*1000/RATE)
                 frames += len(x)
                 end = round(frames*1000/RATE)
@@ -78,8 +90,10 @@ def mix(project, tracks, base):
                 subtitles.append(f"{len(timeline)}\n{timestamp(start)} --> {timestamp(end)}\n{scene.text}\n")
         wav = base.with_suffix(".wav")
         if project.enhance:
-            ffmpeg("-i",raw,"-af","highpass=f=65,afftdn=nr=8:nf=-45,loudnorm=I=-16:TP=-1.5:LRA=11",
-                   "-ar",RATE,wav)
+            filters = "highpass=f=65,afftdn=nr=8:nf=-45,loudnorm=I=-16:TP=-1.5:LRA=11"
+            if project.natural:
+                filters = DECLICK+","+filters
+            ffmpeg("-i",raw,"-af",fixed_length(filters,frames),wav)
         else:
             raw.replace(wav)
         ffmpeg("-i",wav,"-b:a","160k",base.with_suffix(".mp3"))

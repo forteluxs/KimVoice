@@ -18,7 +18,9 @@ from .workshop import Workshop
 from . import transcript_routes, transcript_sources, review_routes
 from .transcript_review import Review
 from .local_writer import LocalWriter
-from .diarization import WeSpeaker
+from .diarization import WeSpeaker, cluster
+from .cloning import routes as cloning_routes
+from .cloning.studio import CloneStudio
 from .evaluation import routes as evaluation_routes
 from .evaluation.runner import Evaluator
 from .evaluation.performance import Benchmark
@@ -31,6 +33,7 @@ from .developer import Developer
 from .public import public_routes
 from .domain import Scene, Alternatives, Comparison, Dataset, Key, ProfileEdit, Project, Remix, Render, Selection, Training, Voice, uid
 from .speech import defaults
+from .pronunciation import SpeechLanguage
 from .jobs import Queue
 from .service import Production
 from .store import Conflict, SQLite
@@ -52,10 +55,13 @@ def install(app, root, engine, version, providers=None):
     folder = directory("KIMVOICE_MODELS","models")/"transcripts"
     evaluation_models = folder.parent/"evaluation"
     speaker = WeSpeaker(folder/"voxceleb_resnet34.onnx")
-    evaluator = Evaluator(root,engine,partial(dnsmos,evaluation_models/"dnsmos.onnx"),
+    mos = partial(dnsmos,evaluation_models/"dnsmos.onnx")
+    emotion = partial(delivery,evaluation_models/"e2v_base.int8-web.onnx")
+    clones = CloneStudio(root,db,engine,speaker.signature,cluster,mos,emotion,separator.separate)
+    evaluator = Evaluator(root,engine,mos,
                           speaker.signature,Benchmark(root,production.provider),
                           partial(phonemes.evaluate,evaluation_models),
-                          partial(delivery,evaluation_models/"e2v_base.int8-web.onnx"))
+                          emotion)
     writer = LocalWriter(folder/"Qwen3-1.7B-Q8_0.gguf")
 
     def speak(text,language):
@@ -73,6 +79,10 @@ def install(app, root, engine, version, providers=None):
     def execute(kind,key,payload,tick):
         if kind=="release":
             clear_evaluation_models()
+        if kind=="clone_scan":
+            return clones.scan(payload,tick)
+        if kind=="clone_build":
+            return clones.build(key,payload,tick)
         if kind=="evaluation":
             return evaluator.run(payload,tick)
         if kind=="analysis":
@@ -141,7 +151,7 @@ def install(app, root, engine, version, providers=None):
         return get("voice",key)
 
     @api.get("/dictionary")
-    def dictionary(language: Literal["id", "en", "auto"]="id", natural: bool=False):
+    def dictionary(language: SpeechLanguage="id", natural: bool=False):
         return defaults(language,natural)
 
     @api.post("/preview")
@@ -225,10 +235,10 @@ def install(app, root, engine, version, providers=None):
 
     @api.post("/training/check")
     def inspect(spec: Dataset):
-        for key in spec.samples:
-            get("voice",key)
         try:
             return production.training.inspect(spec)
+        except KeyError as error:
+            raise HTTPException(404,"Unknown sample") from error
         except ValueError as error:
             raise HTTPException(422,str(error)) from error
 
@@ -294,6 +304,7 @@ def install(app, root, engine, version, providers=None):
                     pass
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
+    api.include_router(cloning_routes.routes(root,queue,get))
     api.include_router(evaluation_routes.routes(queue,get))
     api.include_router(review_routes.routes(review,queue,get))
     api.include_router(transcript_routes.routes(root,queue,get))

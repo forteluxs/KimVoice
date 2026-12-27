@@ -4,7 +4,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 
 type Format='wav'|'mp3'|'srt'|'json'
 export type Options={
-  title?:string, voice?:string, model?:'omnivoice'|'laras',language?:'id'|'en'|'auto',
+  title?:string, voice?:string, model?:'omnivoice'|'laras',language?:'id'|'en'|'ar'|'auto',
   style?:'original'|'dakwah'|'podcast'|'audiobook'|'motivation'|'documentary'|'storytelling',
   natural?:boolean, quality?:'off'|'audio'|'asr', repair?:boolean,
   speed?:number,steps?:number,smart_pause?:boolean,question_intonation?:boolean,

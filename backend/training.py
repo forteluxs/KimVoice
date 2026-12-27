@@ -45,7 +45,10 @@ class TrainingStudio:
         rows = []
         seen = set()
         for i, key in enumerate(spec.samples, 1):
-            voice = self.repo.get("voice",key)
+            try:
+                voice = self.repo.get("voice",key)
+            except KeyError:
+                voice = self.repo.get("sample",key)
             if not spec.transcripts.get(key, voice["transcript"]).strip():
                 raise ValueError(f"Transkrip kosong / Missing transcript ({i})")
             if not (self.files/f"{key}.pt").is_file():

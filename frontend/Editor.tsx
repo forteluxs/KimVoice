@@ -1,3 +1,4 @@
+import {SpeechLanguages} from './SpeechLanguages'
 import {useState} from 'react'
 import {readPresets,type Preset} from './presets'
 import {Dialogue} from './Dialogue'
@@ -37,10 +38,11 @@ export function Editor({hasVox,hasLaras,submit,refreshKey,p,patch,voices,t,gener
     question:t('Tanya','Question'),exclamation:t('Seru','Exclamation'),paragraph:t('Paragraf','Paragraph'),chapter:t('Bab','Chapter')}
   const fields={gain:t('Volume (dB)','Gain (dB)'),trim_start:t('Potong awal (ms)','Trim start (ms)'),trim_end:t('Potong akhir (ms)','Trim end (ms)')}
   const vox=p.provider==='voxcpm2'
-  const voxReady=hasVox&&p.scenes.every(x=>!['sigh','laugh'].includes(x.tone)&&!voices.find(v=>v.id===x.voice)?.adapter)
+  const needsOmni=p.language==='ar'||p.scenes.some(x=>!!x.language)
+  const voxReady=hasVox&&!needsOmni&&p.scenes.every(x=>!['sigh','laugh'].includes(x.tone)&&!voices.find(v=>v.id===x.voice)?.adapter)
   busy=busy||(vox&&!voxReady)
   const laras=p.provider==='laras'
-  const compatible=p.language==='id'&&p.scenes.every(x=>!x.voice&&!x.take&&x.tone==='neutral')
+  const compatible=!needsOmni&&p.language==='id'&&p.scenes.every(x=>!x.voice&&!x.take&&x.tone==='neutral')
   const count=p.scenes.reduce((sum,x)=>sum+x.text.length,0)
   return <>
     <header><input className="title" aria-label={t('Judul','Title')} value={p.title} maxLength={150} onChange={e=>patch({title:e.target.value})}/>
@@ -68,7 +70,7 @@ export function Editor({hasVox,hasLaras,submit,refreshKey,p,patch,voices,t,gener
           <button aria-label={t('Hapus','Delete')} disabled={p.scenes.length===1} onClick={()=>patch({scenes:p.scenes.filter((_,n)=>n!==i)})}>×</button>
         </div>
         {x.reading&&<small>{t('Cara baca manual aktif. Mengedit naskah meresetnya.','Manual reading active. Editing text resets it.')}</small>}
-        <textarea rows={Math.min(12,Math.max(3,Math.ceil(x.text.length/52)))} value={x.text}
+        <textarea dir="auto" rows={Math.min(12,Math.max(3,Math.ceil(x.text.length/52)))} value={x.text}
           placeholder={t('Tempel naskah di sini, lalu pisah per kalimat…','Paste your script here, then split into sentences…')}
           onChange={e=>change(i,{text:e.target.value,reading:null,take:null})}/>
         {i===index&&<Reading key={i} project={p} index={i} t={t} submit={submit} busy={busy} refreshKey={refreshKey}
@@ -90,6 +92,7 @@ export function Editor({hasVox,hasLaras,submit,refreshKey,p,patch,voices,t,gener
           <option value="voxcpm2" disabled={!voxReady}>VoxCPM2 · CPU</option>
           <option value="laras" disabled={!compatible||!hasLaras}>Laras</option>
         </select></label>
+        {needsOmni&&<small>{t('Bahasa Arab dan pilihan bahasa per segmen memerlukan OmniVoice.','Arabic and segment language overrides require OmniVoice.')}</small>}
         {!hasVox&&<small>VoxCPM2 · bash setup-voxcpm2.sh · {t('mulai ulang server','restart server')}</small>}
         {hasVox&&!voxReady&&<small>{t('VoxCPM2 memerlukan profil tanpa LoRA dan ekspresi selain tawa atau helaan napas.','VoxCPM2 requires non-LoRA profiles without laugh or sigh effects.')}</small>}
         {vox&&<small>{t('Maksimal 300 karakter per segmen. Bahasa dideteksi otomatis.','Up to 300 characters per segment. Automatic language detection.')}</small>}
@@ -107,13 +110,13 @@ export function Editor({hasVox,hasLaras,submit,refreshKey,p,patch,voices,t,gener
       <button disabled={laras} onClick={()=>patch({scenes:p.scenes.map(x=>({...x,voice:speaker||null,take:x.voice===(speaker||null)?x.take:null}))})}>{t('Terapkan ke semua','Apply to all')}</button>
       <div className="pair">
         <label>{t('Bahasa suara','Speech language')}<select disabled={laras} value={p.language} onChange={e=>patch({language:e.target.value})}>
-          <option value="id">Indonesia</option><option value="en">English</option><option value="auto">Auto</option></select></label>
+          <SpeechLanguages arabic={!laras&&!vox} t={t}/></select></label>
         <label>{t('Langkah','Steps')}<input disabled={laras} type="number" min="4" max="64" value={p.steps} onChange={e=>patch({steps:+e.target.value})}/></label>
       </div>
       <label className="check"><input type="checkbox" checked={p.enhance} onChange={e=>patch({enhance:e.target.checked})}/>{t('Redam derau & ratakan volume','Denoise & normalize')}</label>
       <details><summary>Preset</summary>
         <p>{t('Gaya, intonasi, bahasa, langkah, pembersihan, jeda dan kamus. Disimpan di browser.','Style, intonation, language, steps, enhancement, pauses and dictionary. Saved in this browser.')}</p>
-        {Object.keys(presets).map(name=><button key={name} disabled={laras&&presets[name].language!=='id'} onClick={()=>patch(presets[name])}>{name}</button>)}
+        {Object.keys(presets).map(name=><button key={name} disabled={(laras&&presets[name].language!=='id')||(vox&&presets[name].language==='ar')} onClick={()=>patch(presets[name])}>{name}</button>)}
         <button onClick={()=>{
           const name=window.prompt(t('Nama preset','Preset name'))?.trim()
           if(!name)return
@@ -142,7 +145,7 @@ export function Editor({hasVox,hasLaras,submit,refreshKey,p,patch,voices,t,gener
         <div className="pair">{Object.entries(p.pauses).map(([k,v])=><label key={k}>{pauseNames[k]}<input type="number" min="0" max="15000"
           value={v} onChange={e=>patch({pauses:{...p.pauses,[k]:+e.target.value}})}/></label>)}</div>
       </details>
-      <Dictionary natural={!!p.natural} language={p.language} values={p.dictionary} save={dictionary=>patch({dictionary})} t={t}/>
+      <Dictionary natural={!!p.natural} language={s.language||p.language} values={p.dictionary} save={dictionary=>patch({dictionary})} t={t}/>
     </aside></div>
   </>
 }
