@@ -42,7 +42,7 @@ def routes(studio, queue, get):
     def export(key: Key, ext: Literal["wav","mp3","flac","zip"]):
         job = get("job",key)
         path = studio.root/f"{key}.{ext}"
-        if job["kind"]!="post_mix" or job["state"]!="done" or not path.is_file():
+        if job["kind"] not in ("post_mix", "pitch_master") or job["state"]!="done" or not path.is_file():
             raise HTTPException(404)
         return FileResponse(path,filename=f"jingle-{key[:8]}.{ext}")
 

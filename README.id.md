@@ -1,6 +1,6 @@
 # KimVoice Studio
 
-[English](README.md) · **Bahasa Indonesia** · [Mulai](#mulai) · [Narasi](#teks-ke-suara-dan-kloning) · [Transkripsi](#transkripsi-dan-analisis-audio) · [Musik](#buat-jingle-dengan-ace-music) · [API](#api-dan-integrasi) · [Rencana P18](#rencana-p18)
+[English](README.md) · **Bahasa Indonesia** · [Mulai](#mulai) · [Narasi](#teks-ke-suara-dan-kloning) · [Transkripsi](#transkripsi-dan-analisis-audio) · [Musik](#buat-jingle-dengan-ace-music) · [Lirik dan karaoke](#p18) · [Vocal Editor](#vocal-editor) · [API](#api-dan-integrasi)
 
 KimVoice Studio adalah aplikasi produksi audio lokal untuk Linux. **OmniVoice** membacakan naskah, mengkloning suara, dan membuat profil suara dari deskripsi. **Whisper** mengubah rekaman menjadi teks. **ACE Music** membuat lagu, jingle, dan musik instrumental.
 
@@ -21,6 +21,7 @@ Studio berjalan di CPU dan bisa dibuka lewat peramban dalam bahasa Indonesia ata
 | Mengganti suara | **Studio audio → VoiceSwap**. Pilih profil tujuan, lalu bandingkan sumber dan hasil. |
 | [Jingle Studio](docs/P15.md) | **Menu → Jingle Studio**. Susun klip narasi dan musik, lalu ekspor mix dan stem per trek. |
 | [Motion Studio](docs/motion-studio.md) | Animasikan jingle atau rekaman lokal, atur teks dan waktu adegan, lalu ekspor MP4. |
+| **[Vocal Editor](docs/P19.md)** | Pisahkan vokal dengan Demucs, ganti suara dengan VoiceSwap, koreksi nada dengan Synkopa CLI opsional, lalu mastering bersama pengiring stereo asli. |
 | [ACE Music](docs/P16.md) | **Menu → Jingle Studio → ACE Music**. Buat jingle, lagu atau musik latar dengan ACE Flash Q4 lokal. Bandingkan take dan coba Singing VoiceSwap. |
 | Memeriksa bunyi klik | **Studio audio → Voice Inspector**. Dengarkan titik yang ditandai lalu gunakan **Auto Repair** untuk menyimpan salinan. Clipping dan desis perlu ditinjau manual. |
 
@@ -116,6 +117,29 @@ bash start.sh
 
 Lihat [panduan ACE Music](docs/P16.md) untuk pemasangan, ketentuan model, dan Singing VoiceSwap eksperimental. Untuk membuka proyek MIDI atau WORLD, pilih **Proyek lama** di bawah linimasa. [Panduan editor lama](docs/P17.md).
 
+<a id="rencana-p18"></a>
+
+<a id="p18"></a>
+
+## Penulisan lagu dan karaoke
+
+**Jingle Studio → Penulis lagu** menyediakan templat lirik lokal Indonesia dan Inggris, struktur lagu, arahan vokal, 20 preset pribadi di browser, serta estimasi waktu CPU. Pilih **Ganti lirik dengan draf** untuk menerapkan templat. Cek hasil lewat **Cek teks**.
+
+Dari hasil musik, pilih **Singing VoiceSwap** untuk memisahkan vokal dan memilih profil berizin. **Master take ini** mengekspor take 15, 30 atau 60 detik sesuai target LUFS tanpa mengubah timeline.
+
+Buka **Motion Studio** dari take asli, aktifkan **Karaoke**, koreksi waktu setiap baris dan hapus bagian yang tidak dinyanyikan sebelum mengunduh LRC atau mengekspor MP4. Sorotan bergerak merata di setiap baris. ACE Flash lokal belum mendukung perpanjangan audio atau regenerasi sebagian. Lihat [P18](docs/P18.md).
+
+## Vocal Editor
+
+Buka **Menu → Vocal Editor** untuk mengolah klip **0,5–60 detik**. Pemisahan vokal, penggantian suara, dan render koreksi masing-masing menghasilkan aset baru.
+
+1. **Mulai dari lagu atau vokal solo.** Pilih **Impor lagu dan pisahkan** untuk lagu lengkap atau **Impor dan analisis** untuk vokal tanpa musik.
+2. **Ganti suara bila perlu.** Pilih profil rekaman yang diizinkan, jalankan **VoiceSwap β** pada vokal solo, lalu analisis ulang hasilnya.
+3. **Koreksi nada.** Geser nada di piano roll, coba Auto-Tune, atau bandingkan dua rekaman dengan melodi yang sama lewat **Tune to Reference**. Render koreksi dan dengarkan perbandingan A/B.
+4. **Buat master.** Aktifkan **Sertakan pengiring** jika vokal dipisahkan di sini. Atur gain vokal dan target kenyaringan, lalu ekspor WAV, MP3, FLAC, atau ZIP berisi trek terpisah. Buka kembali hasil ekspor lewat **Riwayat master**.
+
+Koreksi nada memerlukan Synkopa CLI yang dipasang terpisah. Isi `KIMVOICE_SYNKOPA_CLI` dengan path absolut program sebelum menjalankan KimVoice. Demucs menangani pemisahan vokal dan OpenVoice V2 menangani konversi suara. Simpan lagu asli dan vokal hasil pemisahan pertama agar pengiring bisa dipasang kembali. Dengarkan apakah masih ada sisa vokal pada pengiring sebelum publikasi. [Panduan instalasi, kontrol, dan batasan](docs/P19.md).
+
 ## Pascaproduksi audio
 
 ### Edit audio
@@ -207,7 +231,3 @@ Untuk membandingkan lima variasi intonasi, siapkan WAV mono 24 kHz berisi pertan
 Dengarkan `compare.mp3` di direktori keluaran. Kurva 04 juga digunakan di editor.
 
 </details>
-
-## Rencana P18
-
-**P18 masih berupa usulan.** Fitur yang sedang dipertimbangkan meliputi pembuatan draf lirik, struktur lagu, preset genre, arahan vokal, lirik karaoke, dan estimasi waktu render CPU. Kami juga mempertimbangkan alur terpadu untuk pemisahan vokal, Singing VoiceSwap, dan mastering. Kemampuan memperpanjang lagu atau membuat ulang bagian tertentu masih perlu diuji.

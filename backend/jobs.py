@@ -19,7 +19,7 @@ class JobStore(Protocol):
 
 CANCELLABLE_RESULTS = frozenset({
     "render", "transcript", "analysis", "evaluation", "clone_scan",
-    "sing", "vocal", "vocal_review", "post_mix", "music", "music_swap",
+    "sing", "vocal", "vocal_review", "post_mix", "music", "music_swap", "pitch", "pitch_master", "pitch_split",
 })
 
 

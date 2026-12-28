@@ -78,3 +78,16 @@ class SingingSwap(Record):
 def signature(engine,request,cores):
     blob = json.dumps(["music-v1",engine,request,cores],sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def lighter(request):
+    """Retry without changing the seed, lyrics or requested length."""
+    options = request["options"]
+    steps = 8 if options["num_inference_steps"] > 8 else 6
+    return dict(request, options=dict(options, loop_depth=1, num_inference_steps=steps))
+
+
+def estimate(seconds, cores, steps, depth):
+    # P50: uncached 5 s and 15 s Eco renders took 164 s and 451 s with four cores.
+    # Core scaling and higher quality settings are approximate.
+    return round((20 + 29 * seconds) * (4 / cores) * (steps / 8 + depth) / 2)

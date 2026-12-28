@@ -1,9 +1,10 @@
+import {lyricLines} from './karaoke'
 export const sizes={'9:16':[1080,1920],'1:1':[1080,1080],'16:9':[1920,1080]} as const
 export type Ratio=keyof typeof sizes
 export type Style='ad'|'comic'|'lyrics'|'explain'
 export type Cue={start:number,text:string}
 export type Score={period:number,offset:number,wave:number[]}
-export type Design={brand:string,color:string,style:Style,ratio:Ratio,captions:boolean,mascot:boolean,logo?:HTMLImageElement}
+export type Design={brand:string,color:string,style:Style,ratio:Ratio,karaoke?:boolean,captions:boolean,mascot:boolean,logo?:HTMLImageElement}
 export type Film=Design & {score:Score,cues:Cue[],duration:number}
 
 // RMS rises every 10 ms. Prefer periodic attacks over a single loud transient.
@@ -34,7 +35,7 @@ export function analyze(samples:Float32Array,rate:number,bpm?:number):Score{
 }
 
 export function storyboard(script:string,brand:string,duration:number,score:Score):Cue[]{
-  const lines=script.split(/\n+/).map(x=>x.trim()).filter(Boolean)
+  const lines=lyricLines(script)
   const n=Math.min(lines.length||Math.ceil(duration/3),Math.max(1,Math.floor(duration/.5)))
   const weights=lines.map(line=>Math.sqrt(line.length))
   const total=weights.reduce((a,b)=>a+b,0)||n

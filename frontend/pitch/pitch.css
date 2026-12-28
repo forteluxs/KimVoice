@@ -1,0 +1,29 @@
+.pitchStudio{display:grid;gap:14px;max-width:1280px;margin:auto;grid-template-columns:minmax(0,1fr)}
+.pitchStudio h1{font:clamp(32px,4vw,46px) var(--display);margin:10px 0 0}
+.pitchStudio .row>*{min-width:0;max-width:100%}
+.pitchStudio .grow{flex:1 1 200px}
+.pitchStudio [role=alert]{color:var(--hot)}
+.pitchScroll{overflow:auto;max-height:46vh;background:#15121d;border-radius:16px;color:#eee;overscroll-behavior:contain}
+.pitchKeys,.pitchRuler{position:sticky;background:#17151e;color:#d9d2ea;font:12px/28px monospace;z-index:1}
+.pitchKeys{left:0;width:50px;flex:none;text-align:center}
+.pitchKeys div{border-bottom:1px solid #ffffff15}
+.pitchRuler{top:0;height:28px;z-index:2}
+.pitchRuler span{position:absolute}
+.pitchScroll svg{max-width:none}
+.pitchScroll g{touch-action:none;cursor:ns-resize;user-select:none}
+.pitchScroll g:focus-visible rect{stroke:white;stroke-width:3}
+.pitchDetail{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--border);padding:16px;border-radius:16px}
+.pitchDetail label{flex:1 1 180px}
+.pitchStudio audio{margin:0}
+.pitchAuto{margin:0;min-width:0;background:linear-gradient(120deg,var(--tint),var(--panel) 50%)}
+.pitchAuto legend{font-size:16px;font-weight:700;padding:0 8px}
+.pitchAuto label{flex:1 1 128px}
+.pitchAuto small:last-child{flex-basis:100%}
+.pitchGuess .row{gap:4px;margin-top:4px}
+.pitchGuess button{background:var(--panel);color:var(--accent)}
+.pitchMode{display:flex;gap:8px;flex-wrap:wrap}
+.pitchMode [aria-pressed=true]{background:var(--tint);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pitchGuide{min-width:0;margin:0}
+.pitchGuide label,.pitchGuide audio{flex:1 1 220px;min-width:0;margin:0}
+.pitchGuide [role=status],.pitchPairs{flex-basis:100%;color:var(--accent)}
+.pitchPairs{max-height:170px;overflow:auto;font-variant-numeric:tabular-nums}

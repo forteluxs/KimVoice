@@ -12,6 +12,7 @@ import {Player} from './Player'
 import {Transcripts} from './Transcripts'
 import {AudioTools} from './AudioTools'
 import {Developer} from './Developer'
+import {JobProgress} from './post/JobProgress'
 import {Dashboard} from './Dashboard'
 import {Projects} from './Projects'
 import '@fontsource-variable/dm-sans'
@@ -23,10 +24,11 @@ import './home.css'
 import './post/post.css'
 import type {QuickDraft} from './QuickSpeech'
 
-const Post=lazy(()=>import('./post/Post').then(m=>({default:m.Post})))
+const PitchEditor=lazy(()=>import('./pitch/Editor'))
 const MotionStudio=lazy(()=>import('./motion/Studio'))
-const hashPages={post:'#jingle',motion:'#motion'}
+const hashPages={post:'#jingle',motion:'#motion',pitch:'#pitch'}
 function hashPage(){return Object.entries(hashPages).find(([,hash])=>hash===location.hash)?.[0]??'home'}
+const Post=lazy(()=>import('./post/Post').then(m=>({default:m.Post})))
 const storageKey='kimvoice.draft.v1'
 function initial():Draft{
   try{const value=localStorage.getItem(storageKey);if(value)return JSON.parse(value)}
@@ -74,14 +76,15 @@ function App(){
     ['jobs','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2',t('Antrean & riwayat','Queue & history')],
     ['tools','M3 9v6m4-10v14M12 2v20M17 6v12m4-9v6',t('Studio audio','Audio studio')],
     ['post','M9 18V5l12-3v13M9 18a3 3 0 1 1-3-3h3m12 0a3 3 0 1 1-3-3h3','Jingle Studio'],
-    ['evaluation','M2 16h3V8H2zm7 0h3V4H9zm7 0h2v-5h-2z',t('Evaluasi suara','Voice evaluation')],
+    ['pitch','M3 17h6v-4H3zM10 11h6V7h-6zM17 16h5v-4h-5z','Vocal Editor'],
     ['motion','M3 4h18v16H3zM9 8l7 4-7 4Z','Motion Studio'],
+    ['evaluation','M2 16h3V8H2zm7 0h3V4H9zm7 0h2v-5h-2z',t('Evaluasi suara','Voice evaluation')],
     ['transcripts','M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',t('Transkripsi','Transcription')],
     ['developer','M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18','Developer'],
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
   ]
   const kindNames:Record<string,string>={
-    music:'ACE Music',music_swap:'Singing VoiceSwap',vocal:'WORLD',vocal_review:'ASR · Lyrics',sing:'AI Singing',post_mix:'Jingle Studio',
+    pitch:'Vocal Editor',pitch_split:'Demucs',pitch_master:'Vocal Master',music:'ACE Music',music_swap:'Singing VoiceSwap',vocal:'WORLD',vocal_review:'ASR · Lyrics',sing:'AI Singing',post_mix:'Jingle Studio',
     clone_scan:t('Analisis referensi','Reference scan'),clone_build:t('Kloning multi-referensi','Multi-reference clone'),
     transcript:t('Transkripsi','Transcription'),tool:t('Alat audio','Audio tool'),comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
     render:t('Sintesis','Synthesis'),load:t('Muat model','Load model'),release:t('Lepas model','Unload model')
@@ -194,20 +197,21 @@ function App(){
     </nav>
     <main className={player?'playing':''}>
       {message&&<div role="alert" className="row notice"><span className="grow">{message}</span><button onClick={()=>notify('')}>×</button></div>}
-      {current&&page!=='jobs'&&<button className="status" onClick={()=>go('jobs')}>{current.title} · {states[current.state]} · {current.progress}/{current.total}</button>}
+      {current&&page!=='jobs'&&<button className="status" onClick={()=>go('jobs')}>{current.title} · {states[current.state]}{current.kind!=='music'&&<> · {current.progress}/{current.total}</>}</button>}
       {page==='home'&&<Dashboard openTool={openTool} lib={lib} jobs={jobs} t={t}
         draft={quick} change={setQuick} busy={busy||!online||active.some(j=>j.id===pending.current)}
         edit={open} generate={generate} go={navigate} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
-      {page==='post'&&<Suspense fallback={<progress/>}><Post jobs={jobs} voices={lib.voices} t={t}/></Suspense>}
+      {page==='pitch'&&<Suspense fallback={<progress/>}><PitchEditor voices={lib.voices} jobs={jobs} t={t}/></Suspense>}
       {page==='motion'&&<Suspense fallback={<progress/>}><MotionStudio jobs={jobs} t={t}/></Suspense>}
+      {page==='post'&&<Suspense fallback={<progress/>}><Post jobs={jobs} voices={lib.voices} t={t}/></Suspense>}
       {page==='edit'&&<Editor hasVox={!!lib.providers?.includes('voxcpm2')} hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={editorVersion} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
       {page==='voices'&&<Voices refresh={refresh} library={lib} t={t} submit={submit} useVoice={voice=>{patch({provider:"omnivoice",scenes:p.scenes.map(x=>({...x,voice}))});go('edit')}}/>}
       {page==='projects'&&<Projects items={lib.projects} video={video} t={t} open={open} load={load}/>}
       {page==='jobs'&&<section><h2>{t('Antrean & riwayat','Queue & history')}</h2>
         {!jobs.length&&<p>{t('Belum ada proses.','No jobs yet.')}</p>}
         {jobs.map(j=><article key={j.id}>
-          <div className="row"><strong className="grow">{j.title}</strong><small>{states[j.state]} · {j.progress}/{j.total}</small>
-          {active.includes(j)&&<button onClick={()=>api('cancel/'+j.id,{})}>{t('Batalkan','Cancel')}</button>}
+          <div className="row"><strong className="grow">{j.title}</strong><small>{states[j.state]}{j.kind!=='music'&&<> · {j.progress}/{j.total}</>}</small>
+          {active.includes(j)&&j.kind!=='music'&&<button onClick={()=>api('cancel/'+j.id,{})}>{t('Batalkan','Cancel')}</button>}
           {['failed','cancelled'].includes(j.state)&&<button onClick={()=>submit(api('retry/'+j.id,{}))}>{t('Ulangi','Retry')}</button>}
           {j.state==='done'&&['render','takes'].includes(j.kind)&&<>
             <button onClick={async()=>open((await api<Render>('jobs/'+j.id)).payload.project)}>{t('Salin naskah','Copy script')}</button>
@@ -223,7 +227,7 @@ function App(){
           {j.state==='done'&&['clone_scan','clone_build'].includes(j.kind)&&<CloneResult job={j} t={t} submit={submit}/>}
           {j.kind==='comparison'&&j.state==='done'&&<Comparison id={j.id} t={t}/>}
           <small>{kindNames[j.kind]??j.kind} · {new Date(j.created).toLocaleString()}</small>
-          {active.includes(j)&&<progress max={j.total} value={j.progress}/>}
+          {active.includes(j)&&(j.kind==='music'?<JobProgress job={j} t={t}/>:<progress max={j.total} value={j.progress}/>)}
           {j.error&&<p role="alert">{j.error}</p>}
         </article>)}</section>}
       {page==='evaluation'&&<Evaluation jobs={jobs} t={t} states={states} providers={lib.providers||[]}/>}

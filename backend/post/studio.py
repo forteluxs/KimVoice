@@ -29,9 +29,19 @@ class Studio:
             raise ValueError("Impor ulang audio / Import audio again")
         return path
 
-    def save(self, path, name, bpm, score=None, quality=None):
+    def backing(self, asset):
+        try:
+            return self.db.get("post_asset", asset).get("backing")
+        except KeyError:
+            return None
+
+    def save(self, path, name, bpm, score=None, quality=None, *, split_from=None, backing=None):
         key = uid()
         data = dict(name=name,duration=round(sf.info(path).duration*1000),bpm=bpm,score=score)
+        if split_from:
+            backing = dict(mix=split_from, vocal=key)
+        if backing:
+            data["backing"] = backing
         if quality is not None:
             data["quality"] = quality
         dest = self.root/f"{key}.wav"
@@ -75,15 +85,18 @@ class Studio:
         with TemporaryDirectory(dir=self.root) as tmp:
             folder = Path(tmp)
             report = render(spec,self.source,folder,tick)
-            published = []
-            try:
-                for name in ("master.wav", "master.mp3", "master.flac", "stems.zip"):
-                    dest = self.root/f"{key}{Path(name).suffix}"
-                    # Temp folder and exports share a filesystem. Never overwrite a prior export.
-                    dest.hardlink_to(folder/name)
-                    published.append(dest)
-            except OSError:
-                for dest in published:
-                    dest.unlink(missing_ok=True)
-                raise
+            self.publish(key, folder)
             return report
+
+    def publish(self, key, folder):
+        published = []
+        try:
+            for name in ("master.wav", "master.mp3", "master.flac", "stems.zip"):
+                dest = self.root/f"{key}{Path(name).suffix}"
+                # Temp folder and exports share a filesystem. Never overwrite a prior export.
+                dest.hardlink_to(folder/name)
+                published.append(dest)
+        except OSError:
+            for dest in published:
+                dest.unlink(missing_ok=True)
+            raise

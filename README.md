@@ -1,6 +1,6 @@
 # KimVoice Studio
 
-**English** · [Bahasa Indonesia](README.id.md) · [Quick start](#quick-start) · [Text to speech](#text-to-speech-and-voice-cloning) · [Transcription](#transcribe-a-recording) · [Music](#make-a-jingle-with-ace-music) · [API](#api-and-integrations) · [Roadmap](#music-roadmap)
+**English** · [Bahasa Indonesia](README.id.md) · [Quick start](#quick-start) · [Text to speech](#text-to-speech-and-voice-cloning) · [Transcription](#transcribe-a-recording) · [Music](#make-a-jingle-with-ace-music) · [Songwriting and karaoke](#p18) · [Vocal Editor](#vocal-editor) · [API](#api-and-integrations)
 
 KimVoice Studio is a local-first audio production app for Linux. **OmniVoice** turns scripts into speech and powers voice cloning and design. **Whisper** transcribes recordings. **ACE Music** generates songs, jingles and instrumental tracks.
 
@@ -20,6 +20,7 @@ The studio runs on your CPU. Open it in a browser and choose English or Indonesi
 | **VoiceSwap** | Change a single speaker’s voice directly from audio or video. Follow the original pitch contour and optionally mix the background back in. |
 | **[Jingle Studio](docs/P15.md)** | Create ACE Music tracks, arrange voice and music, then export a 15, 30 or 60 second stereo mix and stems. |
 | **[Motion Studio](docs/motion-studio.md)** | Turn a jingle or local recording into a 2D ad, comic, lyric video or explainer. Edit scene timing and export MP4 locally. |
+| **[Vocal Editor](docs/P19.md)** | Isolate vocals with Demucs, switch recorded voices with VoiceSwap, adjust notes with the optional Synkopa CLI and master with the original stereo backing. |
 | **[ACE Music](docs/P16.md)** | Generate local ACE Flash jingles, songs and instrumentals, compare takes or try experimental singing voice conversion. |
 | **[Legacy vocal takes](docs/P17.md)** | Control a solo melody with MIDI, tune vocals with WORLD, add harmony, redo one note and compare pitch and lyric checks. |
 | **Dubbing** | Edit or translate captions yourself, then synthesize replacement speech at the saved cue times. |
@@ -106,6 +107,29 @@ bash start.sh
 5. Add the take to the music track if it was not placed automatically. Layer narration on another track and choose **Export mix & stems**. Stems correspond to timeline tracks. A generated song arrives as one stereo file.
 
 See the [ACE Music guide](docs/P16.md) for setup, model terms and experimental **Singing VoiceSwap**. For older MIDI and WORLD projects, expand **Legacy projects** below the timeline. [Legacy editor guide](docs/P17.md).
+
+<a id="music-roadmap"></a>
+
+<a id="p18"></a>
+
+## Songwriting and karaoke
+
+In **Jingle Studio → Songwriter**, preview a local English or Indonesian lyric template using a title and the timeline length. Replace the lyrics explicitly, edit the section labels and save up to 20 browser presets for genre, mood, tempo, singer and vocal direction. **Check text** shows the combined prompt. Estimated CPU time excludes queueing, cache hits and retries.
+
+From a take, choose **Singing VoiceSwap** to isolate vocals and select an authorized voice. **Master this take** exports an independent 15, 30 or 60 second take at the timeline LUFS target. It keeps the current mix intact.
+
+Open **Motion Studio** from an original take. Enable **Karaoke**, adjust line starts against the recording, delete unsung cues and download LRC or export MP4. Highlighting advances uniformly inside each line. The local Flash adapter currently has no audio continuation or masked regeneration controls. See [P18](docs/P18.md).
+
+## Vocal Editor
+
+Open **Menu → Vocal Editor** to work on a **0.5–60 second** clip. Each split, voice conversion and pitch render creates a new asset.
+
+1. **Start with a song or a solo take.** Choose **Import song and isolate** for a mix, or **Import and analyze** for a dry vocal.
+2. **Optionally change the voice.** Select an authorized recorded profile, run **VoiceSwap β** on the solo vocal and analyze the new take.
+3. **Edit pitch.** Drag individual notes on the piano roll, try Auto-Tune or compare a second recording of the same melody with **Tune to Reference**. Render edits and listen to A/B.
+4. **Create a master.** Include the stereo backing if you isolated the vocal here. Set vocal gain and target loudness, then export WAV, MP3, FLAC or a ZIP of stems. Reopen previous exports in **Master history**.
+
+Pitch editing requires a separately installed Synkopa CLI. Set `KIMVOICE_SYNKOPA_CLI` to its absolute executable path before starting KimVoice. Demucs handles isolation and OpenVoice V2 handles conversion. Keep the original mix and first isolated vocal so the editor can reconstruct the backing. Listen for vocal bleed before publishing. [Setup, controls and limitations](docs/P19.md).
 
 ## Audio post-production
 
@@ -230,11 +254,3 @@ The standard test suite uses test doubles for model inference. The build runs fr
 ## Credits and licensing
 
 KimVoice uses the projects listed above, along with [FFmpeg](https://ffmpeg.org/) and [Praat via Parselmouth](https://github.com/YannickJadoul/Parselmouth). Each dependency and model has its own license and usage terms. This repository currently has no project-level license file.
-
-## Music roadmap
-
-**P18 is a proposal.** The following ideas are under consideration for future releases.
-
-- Draft lyrics and plan sections such as verses, choruses and bridges. Save genre presets and vocal direction.
-- Connect separation, Singing VoiceSwap and mastering in one workflow. Add synchronized karaoke lyrics.
-- Estimate CPU render times and investigate whether the engine can extend a song or regenerate a selected section.

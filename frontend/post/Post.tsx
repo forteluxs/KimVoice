@@ -3,6 +3,7 @@ import type {Job,Translate,Voice} from '../model'
 import {api,media} from '../api'
 import {initial,place,type Asset,type Draft,type Mix} from './model'
 import {JobProgress} from './JobProgress'
+import {masterTake} from './song'
 import {Music} from './Music'
 import {insertMusic} from './music'
 import {Singer} from './Singer'
@@ -136,7 +137,14 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
       <button onClick={()=>{h.snapshot();edit(initial);select([0,0]);seek(0)}}>＋ {t('Baru','New')}</button>
     </div>
     {h.error&&<p role="alert">{t('Penyimpanan browser gagal','Browser storage failed')}</p>}
-    <Music {...{voices,t,assets,asset,jobs,busy,pick}} seconds={mix.seconds} submit={submitMusic}/>
+    <Music {...{voices,t,assets,asset,jobs,busy,pick}} seconds={mix.seconds} submit={submitMusic} lufs={mix.lufs}
+      master={a=>void run(async()=>{
+        const isolated=masterTake(a,mix.lufs)
+        if(!isolated)return
+        stop()
+        await api('post/mix',isolated)
+        view('')
+      })}/>
     {active&&<JobProgress job={active} t={t}/>}
     {(error||recent[0]?.error)&&<p role="alert">{error||recent[0].error}</p>}
     <div className="jpBox">

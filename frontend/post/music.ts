@@ -2,7 +2,7 @@ import {place,track,type Mix,type Asset} from './model'
 
 export type MusicMode='jingle'|'song'|'instrumental'
 export type Settings={
-  mode:MusicMode,style:string,mood:string,brand:string,lyrics:string,language:'id'|'en',
+  mode:MusicMode,direction?:string,style:string,mood:string,brand:string,lyrics:string,language:'id'|'en',
   vocal:'auto'|'female'|'male'|'duet',bpm:number,seed:number,eco:boolean,cores:number,takes:number,
   spelling:string,auto:boolean
 }
@@ -11,7 +11,8 @@ export const defaults:Settings={mode:'jingle',style:'Acoustic pop',mood:'Bright'
   cores:4,takes:1,spelling:'KimVoice = Kim vois',auto:true}
 
 export function request(settings:Settings,seconds:number,preview:boolean){
-  const {spelling,auto,mode,...params}=settings
+  const {spelling,auto,mode,direction,...params}=settings
+  if(mode!=='instrumental'&&direction?.trim())params.style=[params.style.trim(),direction.trim()].join(', ')
   const lines=mode==='instrumental'?[]:spelling.split('\n').filter(l=>l.trim()).map(l=>l.split('=').map(x=>x.trim()))
   if(lines.some(l=>l.length!==2||!l[0]||!l[1]))throw Error('KimVoice = Kim vois')
   return {...params,mode,brand:mode==='jingle'?params.brand:'',lyrics:mode==='instrumental'?'':params.lyrics,

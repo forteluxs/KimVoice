@@ -77,9 +77,17 @@ def render(spec: Mix, resolve, folder, tick):
                 bus *= duck[:,None]
             mix += bus
             name = f"{i+1:02d}-{t.role}.wav"
-            sf.write(folder/name,bus,RATE,subtype="FLOAT")
-            stems.write(folder/name,name)
-            (folder/name).unlink()
+            write_stem(stems, folder, name, bus)
+    return finish(mix, spec.lufs, folder, tick, total)
+
+
+def write_stem(stems, folder, name, bus):
+    sf.write(folder/name,bus,RATE,subtype="FLOAT")
+    stems.write(folder/name,name)
+    (folder/name).unlink()
+
+
+def finish(mix, lufs, folder, tick, total):
     tick(total-4,total)
     path = folder/"master.wav"
     sf.write(path,mix,RATE,subtype="FLOAT")
@@ -87,7 +95,7 @@ def render(spec: Mix, resolve, folder, tick):
     if not np.isfinite([loud,peak]).all():
         raise ValueError("Mix hening. Periksa solo dan mute / Silent mix. Check solo and mute")
     # Static gain preserves the arrangement and avoids pumping on short ads.
-    gain = min(spec.lufs-loud,-1.6-peak)
+    gain = min(lufs-loud,-1.6-peak)
     mix *= 10**(gain/20)
     sf.write(path,mix,RATE,subtype="PCM_24")
     tick(total-3,total)
@@ -97,4 +105,4 @@ def render(spec: Mix, resolve, folder, tick):
         ffmpeg("-i",path,*args,folder/("master."+ext))
     tick(total,total)
     return dict(lufs=loud,true_peak=peak,rms=round(float(10*np.log10(np.mean(mix**2))),2),
-                limited=loud<spec.lufs-.5,hot_end=bool(np.max(np.abs(mix[-48:]))>.02))
+                limited=loud<lufs-.5,hot_end=bool(np.max(np.abs(mix[-48:]))>.02))

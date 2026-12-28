@@ -4,17 +4,21 @@ import type {Job,Translate,Voice} from '../model'
 import type {Asset} from './model'
 import {defaults,musicHistory,request,type MusicMode,type Settings} from './music'
 
+import {SongTools} from './SongTools'
+import {renderSeconds,masterTake} from './song'
+import {duration} from './progress'
+
 type Capability={flash:boolean,swap:boolean,isolation:boolean}
-type Result={best:string,reading?:string,takes?:{id:string,seed:number,cached:boolean,
+type Result={best:string,reading?:string,takes?:{id:string,seed:number,cached:boolean,attempt?:number,steps?:number,previous_error?:string,
   quality:{score:number,rms:number,quiet:number,clipped:number}}[],metrics?:{pitch_error:number|null}}
-type Props={t:Translate,voices:Voice[],seconds:number,assets:Asset[],asset?:Asset,busy:boolean,jobs:Job[],
+type Props={master:(a:Asset)=>void,lufs:number,t:Translate,voices:Voice[],seconds:number,assets:Asset[],asset?:Asset,busy:boolean,jobs:Job[],
   submit:(route:string,body:unknown,auto:boolean)=>Promise<void>,pick:(id:string)=>void}
 const key='kimvoice.music.v1'
 function saved():Settings{
   try{return {...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{return defaults}
 }
 
-export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Props){
+export function Music({master,lufs,t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Props){
   const [cap,setCap]=useState<Capability>()
   const [s,set]=useState(saved)
   const [error,warn]=useState('')
@@ -52,7 +56,9 @@ export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Prop
       }
     }catch(e){warn(String(e))}
   }
-  const missing=s.mode==='jingle'&&!s.brand.trim()||s.mode==='song'&&!s.lyrics.trim()||!s.style.trim()
+  const cost=renderSeconds(s,seconds),sample=renderSeconds(s,seconds,true)
+  const tooLong=vocal&&!!s.direction?.trim()&&s.style.trim().length+s.direction.trim().length+2>600
+  const missing=tooLong||s.mode==='jingle'&&!s.brand.trim()||s.mode==='song'&&!s.lyrics.trim()||!s.style.trim()
   return <div className="jpBox musicPane">
     <div className="row"><strong className="grow">{swap?'VoiceSwap':'ACE Music'} <small>{swap?'β':'Flash Q4'} · CPU</small></strong>
       {modes.map(([mode,label])=><button key={mode} aria-pressed={!swap&&s.mode===mode}
@@ -61,6 +67,8 @@ export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Prop
     </div>
     {!swap?<>{cap&&!cap.flash&&<p role="alert">{t('Instal Flash Q4 lalu mulai ulang','Install Flash Q4 and restart')} · docs/P16.md</p>}
       <p>{t('ACE Music membuat melodi dan aransemen dari deskripsi musik. Nada dan tempo bisa bervariasi.','ACE Music creates the melody and arrangement from your prompt. Notes and tempo may vary.')}</p>
+      <SongTools {...{s,seconds,patch,t}}/>
+      {tooLong&&<p role="alert">{t('Persingkat genre dan arahan vokal menjadi maksimal 600 karakter.','Shorten genre and vocal direction to 600 characters combined.')}</p>}
       <div className="musicGrid">
         <div>
           <div className="row">
@@ -100,7 +108,7 @@ export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Prop
         <button disabled={!cap?.flash||busy||missing} onClick={()=>generate(true)}>{t('Coba 5 dtk','Try 5 sec')}</button>
         <button className="primary" disabled={!cap?.flash||busy||missing} onClick={()=>generate()}>{t('Buat musik','Generate music')} · {seconds}s × {s.takes}</button>
       </div>
-      <p>{t('CPU bisa memerlukan beberapa menit per take. Pratinjau dibuat terpisah. Ubah seed untuk hasil baru.','CPU rendering can take minutes per take. Preview runs separately. Change seed for a new take.')}</p>
+      {cost&&sample&&<small>{t('Estimasi CPU tanpa cache','Uncached CPU estimate')} · {t('Pratinjau','Preview')} ≈ {duration(sample)} · {s.takes} take ≈ {duration(cost)}</small>}
       {reading&&<pre>{reading}</pre>}
     </>:<>
       <p>{t('Pilih audio berisi vokal 0,5–60 detik dan profil suara berizin. Nada tinggi dapat berubah.','Select a 0.5–60 second vocal recording and an authorized voice profile. High notes may drift.')}</p>
@@ -119,16 +127,20 @@ export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Prop
     </>}
     {error&&<p role="alert">{error}</p>}
     {result&&<div className="musicResults">
-      <div className="row"><strong>{t('Hasil','Results')}</strong><select aria-label={swap?t('Riwayat konversi','Swap history'):t('Riwayat musik','Music history')} value={id} onChange={e=>choose(e.target.value)}>
+      <div className="row"><strong>{jobs.some(j=>j.kind===(swap?'music_swap':'music')&&['queued','running','stopping'].includes(j.state))?t('Hasil sebelumnya','Previous results'):t('Hasil','Results')}</strong><select aria-label={swap?t('Riwayat konversi','Swap history'):t('Riwayat musik','Music history')} value={id} onChange={e=>choose(e.target.value)}>
         {songs.map(j=><option key={j.id} value={j.id}>{j.title} · {j.id.slice(0,6)}</option>)}</select>
         {result.takes&&<small>{t('★ Skor teknis dari level, hening dan clipping. Cek lirik dengan mendengarkan.','★ Technical score from level, silence and clipping. Listen to check lyrics.')}</small>}</div>
       {(result.takes||[{id:result.best}]).map((row,i)=><div className="row" key={row.id}>
         <strong>{row.id===result.best?'★ ':''}Take {i+1}</strong>
         {'quality' in row&&<small>{row.quality.score}/100 · Seed {row.seed} {row.cached?' · Cache':''}</small>}
+        {'quality' in row&&row.attempt===2&&<small>{t('Percobaan kedua','Second attempt')} · {row.steps} {t('langkah','steps')} · {row.previous_error}</small>}
         <audio controls preload="none" src={media(row.id)}/>
         <button onClick={()=>pick(row.id)}>{t('Pilih aset','Select asset')}</button>
-        <a download href={media(row.id)}>WAV ↓</a>
         {!swap&&<a href="#motion" onClick={()=>sessionStorage.setItem('motion.take',JSON.stringify({job:id,take:row.id}))}>Motion Studio →</a>}
+        {!swap&&<button disabled={busy||!assets.some(a=>a.id===row.id)} onClick={()=>{pick(row.id);swapMode(true);choose('')}}>Singing VoiceSwap →</button>}
+        {assets.filter(a=>a.id===row.id&&masterTake(a,lufs)).map(a=><button disabled={busy} key={a.id}
+          onClick={()=>master(a)}>{t('Master take ini','Master this take')} · {lufs} LUFS</button>)}
+        <a download href={media(row.id)}>WAV ↓</a>
       </div>)}
       {result.metrics&&<small>{t('Deviasi nada median','Median pitch deviation')} · {result.metrics.pitch_error??'—'} st</small>}
     </div>}

@@ -1,3 +1,4 @@
+import {fraction} from './karaoke'
 import {indexAt,type Film} from './story'
 type Paint=string|CanvasPattern|null
 export function renderer(canvas:HTMLCanvasElement,film:Film){
@@ -279,11 +280,21 @@ return (time:number)=>{
    text(line,0,0,min(wide?855:square?915:560,115*line.length),gap*.8,j%2?gold:cream,ink,7,style==='explain'?'Barlow Condensed':'Bangers')
   })
  })
- if(film.captions&&cue.text.trim()){
+ if((film.captions||film.karaoke)&&cue.text.trim()){
   c.font='800 39px "Barlow Condensed"';c.textAlign='center';c.textBaseline='middle'
   const w=min(width*.91,c.measureText(cue.text).width+50)
   rect((width-w)/2,height-173,w,67,ink)
-  c.fillStyle=cream;c.fillText(cue.text,width/2,height-138,w-26)
+  const label=()=>c.fillText(cue.text,width/2,height-138,w-26)
+  c.fillStyle=cream;label()
+  if(film.karaoke){
+   const progress=fraction(cue.start,cues[index+1]?.start??film.duration,t)
+   const span=min(w-26,c.measureText(cue.text).width)
+   c.save();c.beginPath()
+   c.rect((width-span)/2,height-173,span*progress,67)
+   c.clip();c.fillStyle=gold;label()
+   rect((width-span)/2,height-117,span,4,gold)
+   c.restore()
+  }
  }
 }
 }

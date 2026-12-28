@@ -1,5 +1,6 @@
 """Local KimVoice HTTP endpoints."""
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from functools import partial
 import json
@@ -40,6 +41,9 @@ from .music.flash import Flash
 from .music.service import MusicStudio
 from .music import routes as music_routes
 from .post.studio import Studio
+from .pitch import routes as pitch_routes, service as pitch_service
+from .pitch.synkopa import Synkopa
+from .pitch import production as vocal_post
 from .vocals import routes as vocal_routes, world
 from .vocals.studio import VocalStudio
 from .post import routes as post_routes
@@ -51,6 +55,7 @@ def install(app, root, engine, version, providers=None):
     db = SQLite(root/"kimvoice.sqlite3")
     production = Production(root,db,engine,version,providers)
     studio = Studio(root,db,production.clip)
+    pitch = Synkopa(os.environ.get("KIMVOICE_SYNKOPA_CLI"))
     vocals = VocalStudio(studio,world,lambda *args: engine.lyric_segments(*args))
     dev = Developer(db)
     app.middleware("http")(dev.monitor)
@@ -93,9 +98,24 @@ def install(app, root, engine, version, providers=None):
                   directory("KIMVOICE_FLASH_MODEL",weights.parent/"ace-flash/flash.gguf"))
     music = MusicStudio(studio,flash,workshop.swap,release_for_music)
 
+    # One serialized worker. Publish snapshots without writing telemetry to SQLite.
+    live_music = {}
+
     def execute(kind,key,payload,tick):
+        if kind=="pitch_split":
+            release_for_music()
+            return vocal_post.split(studio, separator, payload, tick)
+        if kind=="pitch_master":
+            return vocal_post.master(studio, key, payload, tick)
+        if kind=="pitch":
+            return pitch_service.process(studio,pitch,payload,tick)
         if kind=="music":
-            return music.generate(payload,tick)
+            def observe(data):
+                if data is None:
+                    live_music.pop(key, None)
+                else:
+                    live_music[key] = data
+            return music.generate(payload,tick,observe)
         if kind=="music_swap":
             return music.convert(payload,tick)
         if kind=="vocal":
@@ -333,8 +353,13 @@ def install(app, root, engine, version, providers=None):
                     pass
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
+    @api.get("/post/music/live/{key}")
+    def music_status(key: Key):
+        return live_music.get(key)
+
     api.include_router(music_routes.routes(music,queue,get,provider.available,weights))
     api.include_router(vocal_routes.routes(queue,get))
+    api.include_router(pitch_routes.routes(pitch,queue,provider.available,weights.is_file))
     api.include_router(post_routes.routes(studio,queue,get))
     api.include_router(cloning_routes.routes(root,queue,get))
     api.include_router(evaluation_routes.routes(queue,get))

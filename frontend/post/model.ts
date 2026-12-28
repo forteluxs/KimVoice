@@ -1,4 +1,4 @@
-export type Asset={id:string,name:string,duration:number,bpm?:number,score?:Score,vocal?:Vocal}
+export type Asset={backing?:{mix:string,vocal:string},id:string,name:string,duration:number,bpm?:number,score?:Score,vocal?:Vocal}
 export type Note={lyric:string,reading?:string,midi:number,beats:number}
 export type Score={notes:Note[],bpm:number,voice:string|null,language:string,vibrato:number}
 export type Clip={asset:string,start:number,offset:number,length:number,attack:number,release:number,loop:boolean}

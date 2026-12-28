@@ -1,3 +1,4 @@
+import {lrc} from './karaoke'
 import {useState,useMemo,useRef,useEffect} from 'react'
 import type {Job,Translate} from '../model'
 import {musicHistory} from '../post/music'
@@ -98,12 +99,14 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
         }}/></label>
         {design.logo?<button onClick={()=>patch({logo:undefined})}>{t('Lepas logo','Remove logo')}</button>:
         <label className="check"><input type="checkbox" checked={design.mascot} onChange={e=>patch({mascot:e.target.checked})}/>{t('Maskot mendoan','Mendoan mascot')}</label>}
-        <label className="check"><input type="checkbox" checked={design.captions} onChange={e=>patch({captions:e.target.checked})}/>Subtitle</label>
+        <label className="check"><input type="checkbox" checked={!!design.karaoke} onChange={e=>patch({karaoke:e.target.checked})}/>Karaoke · {t('Sorot per baris','Line highlighting')}</label>
+        <label className="check"><input type="checkbox" disabled={design.karaoke} checked={design.captions||!!design.karaoke} onChange={e=>patch({captions:e.target.checked})}/>Subtitle</label>
       </fieldset>
       <Preview player={player} file={source?.file} film={film} t={t}/>
       <fieldset disabled={!source||loading||progress!==undefined}>
         <div className="mvBar"><h2>03 · Storyboard</h2>{source&&<small>≈ {Math.round(60/score.period)} BPM</small>}</div>
         <small>{t('Estimasi per baris. Sesuaikan detik mulai dengan vokal.','Estimated per line. Adjust start times to the vocals.')}</small>
+        {source&&<a href={'data:text/plain;charset=utf-8,'+encodeURIComponent(lrc(cues))} download={film.brand+'.lrc'}>{t('Unduh lirik','Download lyrics')} · LRC ↓</a>}
         <details>
           <summary>{t('Tempel lirik','Paste lyrics')}</summary>
           <textarea rows={5} maxLength={5000} aria-label={t('Naskah','Script')} placeholder={t('Satu adegan per baris','One scene per line')} value={script} onChange={e=>write(e.target.value)}/>
