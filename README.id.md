@@ -20,6 +20,7 @@ Studio berjalan di CPU dan bisa dibuka lewat peramban dalam bahasa Indonesia ata
 | Membuat profil suara | **Pustaka suara → Kloning** untuk rekaman berizin atau **Desain** untuk membuat suara dari atribut. |
 | Mengganti suara | **Studio audio → VoiceSwap**. Pilih profil tujuan, lalu bandingkan sumber dan hasil. |
 | [Jingle Studio](docs/P15.md) | **Menu → Jingle Studio**. Susun klip narasi dan musik, lalu ekspor mix dan stem per trek. |
+| [Motion Studio](docs/motion-studio.md) | Animasikan jingle atau rekaman lokal, atur teks dan waktu adegan, lalu ekspor MP4. |
 | [ACE Music](docs/P16.md) | **Menu → Jingle Studio → ACE Music**. Buat jingle, lagu atau musik latar dengan ACE Flash Q4 lokal. Bandingkan take dan coba Singing VoiceSwap. |
 | Memeriksa bunyi klik | **Studio audio → Voice Inspector**. Dengarkan titik yang ditandai lalu gunakan **Auto Repair** untuk menyimpan salinan. Clipping dan desis perlu ditinjau manual. |
 

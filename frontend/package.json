@@ -10,6 +10,10 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
     "@fontsource-variable/newsreader": "5.3.1",
+    "@fontsource/bangers": "6.0.1",
+    "@fontsource/barlow-condensed": "6.0.1",
+    "@mediabunny/aac-encoder": "1.66.8",
+    "mediabunny": "1.66.8",
     "motion": "12.23.24",
     "react": "19.2.4",
     "react-dom": "19.2.4",

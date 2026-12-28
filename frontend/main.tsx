@@ -24,6 +24,9 @@ import './post/post.css'
 import type {QuickDraft} from './QuickSpeech'
 
 const Post=lazy(()=>import('./post/Post').then(m=>({default:m.Post})))
+const MotionStudio=lazy(()=>import('./motion/Studio'))
+const hashPages={post:'#jingle',motion:'#motion'}
+function hashPage(){return Object.entries(hashPages).find(([,hash])=>hash===location.hash)?.[0]??'home'}
 const storageKey='kimvoice.draft.v1'
 function initial():Draft{
   try{const value=localStorage.getItem(storageKey);if(value)return JSON.parse(value)}
@@ -36,15 +39,15 @@ function App(){
   const t=(id:string,en:string)=>english?en:id
   const [light,theme]=useState(localStorage.theme!=='dark')
   const [quick,setQuick]=useState<QuickDraft>({language:english?'en':'id',natural:true,voice:''})
-  const [page,go]=useState(location.hash==='#jingle'?'post':'home')
+  const [page,go]=useState(hashPage())
   useEffect(()=>{
-    const onHash=()=>go(location.hash==='#jingle'?'post':'home')
+    const onHash=()=>go(hashPage())
     window.addEventListener('hashchange',onHash)
     return ()=>window.removeEventListener('hashchange',onHash)
   },[])
   useEffect(()=>{
-    if(page==='post'||location.hash==='#jingle')
-      history.replaceState(null,'',location.pathname+location.search+(page==='post'?'#jingle':''))
+    if(page in hashPages||hashPage()!=='home')
+      history.replaceState(null,'',location.pathname+location.search+(hashPages[page as keyof typeof hashPages]??''))
   },[page])
   const [transcript,setTranscript]=useState('')
   function openTranscript(id=''){setTranscript(id);go('transcripts')}
@@ -72,6 +75,7 @@ function App(){
     ['tools','M3 9v6m4-10v14M12 2v20M17 6v12m4-9v6',t('Studio audio','Audio studio')],
     ['post','M9 18V5l12-3v13M9 18a3 3 0 1 1-3-3h3m12 0a3 3 0 1 1-3-3h3','Jingle Studio'],
     ['evaluation','M2 16h3V8H2zm7 0h3V4H9zm7 0h2v-5h-2z',t('Evaluasi suara','Voice evaluation')],
+    ['motion','M3 4h18v16H3zM9 8l7 4-7 4Z','Motion Studio'],
     ['transcripts','M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',t('Transkripsi','Transcription')],
     ['developer','M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18','Developer'],
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
@@ -195,6 +199,7 @@ function App(){
         draft={quick} change={setQuick} busy={busy||!online||active.some(j=>j.id===pending.current)}
         edit={open} generate={generate} go={navigate} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
       {page==='post'&&<Suspense fallback={<progress/>}><Post jobs={jobs} voices={lib.voices} t={t}/></Suspense>}
+      {page==='motion'&&<Suspense fallback={<progress/>}><MotionStudio jobs={jobs} t={t}/></Suspense>}
       {page==='edit'&&<Editor hasVox={!!lib.providers?.includes('voxcpm2')} hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={editorVersion} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
       {page==='voices'&&<Voices refresh={refresh} library={lib} t={t} submit={submit} useVoice={voice=>{patch({provider:"omnivoice",scenes:p.scenes.map(x=>({...x,voice}))});go('edit')}}/>}
       {page==='projects'&&<Projects items={lib.projects} video={video} t={t} open={open} load={load}/>}

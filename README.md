@@ -19,6 +19,7 @@ The studio runs on your CPU. Open it in a browser and choose English or Indonesi
 | **Voice cloning and design** | Create reusable profiles from authorized recordings or voice attributes. Train and compare experimental OmniVoice LoRA adapters. |
 | **VoiceSwap** | Change a single speaker’s voice directly from audio or video. Follow the original pitch contour and optionally mix the background back in. |
 | **[Jingle Studio](docs/P15.md)** | Create ACE Music tracks, arrange voice and music, then export a 15, 30 or 60 second stereo mix and stems. |
+| **[Motion Studio](docs/motion-studio.md)** | Turn a jingle or local recording into a 2D ad, comic, lyric video or explainer. Edit scene timing and export MP4 locally. |
 | **[ACE Music](docs/P16.md)** | Generate local ACE Flash jingles, songs and instrumentals, compare takes or try experimental singing voice conversion. |
 | **[Legacy vocal takes](docs/P17.md)** | Control a solo melody with MIDI, tune vocals with WORLD, add harmony, redo one note and compare pitch and lyric checks. |
 | **Dubbing** | Edit or translate captions yourself, then synthesize replacement speech at the saved cue times. |

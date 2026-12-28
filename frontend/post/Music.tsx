@@ -128,6 +128,7 @@ export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Prop
         <audio controls preload="none" src={media(row.id)}/>
         <button onClick={()=>pick(row.id)}>{t('Pilih aset','Select asset')}</button>
         <a download href={media(row.id)}>WAV ↓</a>
+        {!swap&&<a href="#motion" onClick={()=>sessionStorage.setItem('motion.take',JSON.stringify({job:id,take:row.id}))}>Motion Studio →</a>}
       </div>)}
       {result.metrics&&<small>{t('Deviasi nada median','Median pitch deviation')} · {result.metrics.pitch_error??'—'} st</small>}
     </div>}
