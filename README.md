@@ -18,8 +18,9 @@ The studio runs on CPU and opens in your browser. English and Indonesian interfa
 | **Speech to text** | Transcribe audio or video with Whisper. Edit timed captions and export TXT, SRT or VTT. |
 | **Voice cloning and design** | Create reusable profiles from authorized recordings or voice attributes. Train and compare experimental OmniVoice LoRA adapters. |
 | **VoiceSwap** | Change a single speaker’s voice directly from audio or video. Follow the original pitch contour and optionally mix the background back in. |
-| **[Jingle Studio](docs/P15.md)** | Score short AI vocals, arrange voice and music, then export a 15, 30 or 60 second stereo mix and stems. |
+| **[Jingle Studio](docs/P15.md)** | Create ACE Music tracks, arrange voice and music, then export a 15, 30 or 60 second stereo mix and stems. |
 | **[AI Music Studio](docs/P16.md)** | Generate local ACE Flash jingles, songs and instrumentals, compare takes or try experimental singing voice conversion. |
+| **[Legacy vocal takes](docs/P17.md)** | Control a solo melody with MIDI, tune vocals with WORLD, add harmony, redo one note and compare pitch and lyric checks. |
 | **Dubbing** | Edit or translate captions yourself, then synthesize replacement speech at the saved cue times. |
 | **Voice Inspector and Auto Repair** | Jump to suspected clicks, crackle, clipping or hiss. Repair selected clicks and crackle in a separate copy and compare the result with the original. |
 | **Editing and mixing** | Trim clips, adjust gain and pauses, and layer background tracks. Reuse cached speech when only the mix changes. |

@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import {api,media} from '../api'
 import type {Job,Translate,Voice} from '../model'
 import type {Asset} from './model'
-import {defaults,request,type MusicMode,type Settings} from './music'
+import {defaults,musicHistory,request,type MusicMode,type Settings} from './music'
 
 type Capability={flash:boolean,swap:boolean,isolation:boolean}
 type Result={best:string,reading?:string,takes?:{id:string,seed:number,cached:boolean,
@@ -23,8 +23,8 @@ export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Prop
   const [reading,show]=useState('')
   const [review,choose]=useState('')
   const [record,display]=useState<{id:string,result:Result}>()
-  const songs=jobs.filter(j=>['music','music_swap'].includes(j.kind)&&j.state==='done')
-  const id=review||songs[0]?.id
+  const songs=musicHistory(jobs,swap)
+  const id=songs.find(j=>j.id===review)?.id??songs[0]?.id
   const result=record?.id===id?record?.result:undefined
   const vocal=s.mode!=='instrumental'
   const modes:[MusicMode,string][]=[['jingle',t('Jingle iklan','Ad jingle')],['song',t('Lirik ke lagu','Lyrics to song')],['instrumental','Instrumental']]
@@ -54,12 +54,13 @@ export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Prop
   }
   const missing=s.mode==='jingle'&&!s.brand.trim()||s.mode==='song'&&!s.lyrics.trim()||!s.style.trim()
   return <div className="jpBox musicPane">
-    <div className="row"><strong className="grow">ACE Music <small>Flash Q4 · CPU</small></strong>
+    <div className="row"><strong className="grow">{swap?'VoiceSwap':'ACE Music'} <small>{swap?'β':'Flash Q4'} · CPU</small></strong>
       {modes.map(([mode,label])=><button key={mode} aria-pressed={!swap&&s.mode===mode}
         onClick={()=>{swapMode(false);patch({mode})}}>{label}</button>)}
       <button aria-pressed={swap} onClick={()=>{swapMode(true);warn('')}}>Singing VoiceSwap β</button>
     </div>
     {!swap?<>{cap&&!cap.flash&&<p role="alert">{t('Instal Flash Q4 lalu mulai ulang','Install Flash Q4 and restart')} · docs/P16.md</p>}
+      <p>{t('ACE Music membuat melodi dan aransemen dari deskripsi musik. Nada dan tempo bisa bervariasi.','ACE Music creates the melody and arrangement from your prompt. Notes and tempo may vary.')}</p>
       <div className="musicGrid">
         <div>
           <div className="row">
@@ -118,7 +119,7 @@ export function Music({t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Prop
     </>}
     {error&&<p role="alert">{error}</p>}
     {result&&<div className="musicResults">
-      <div className="row"><strong>{t('Hasil','Results')}</strong><select aria-label={t('Riwayat musik','Music history')} value={id} onChange={e=>choose(e.target.value)}>
+      <div className="row"><strong>{t('Hasil','Results')}</strong><select aria-label={swap?t('Riwayat konversi','Swap history'):t('Riwayat musik','Music history')} value={id} onChange={e=>choose(e.target.value)}>
         {songs.map(j=><option key={j.id} value={j.id}>{j.title} · {j.id.slice(0,6)}</option>)}</select>
         {result.takes&&<small>{t('★ Skor teknis dari level, hening dan clipping. Cek lirik dengan mendengarkan.','★ Technical score from level, silence and clipping. Listen to check lyrics.')}</small>}</div>
       {(result.takes||[{id:result.best}]).map((row,i)=><div className="row" key={row.id}>

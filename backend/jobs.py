@@ -19,7 +19,7 @@ class JobStore(Protocol):
 
 CANCELLABLE_RESULTS = frozenset({
     "render", "transcript", "analysis", "evaluation", "clone_scan",
-    "sing", "post_mix", "music", "music_swap",
+    "sing", "vocal", "vocal_review", "post_mix", "music", "music_swap",
 })
 
 
@@ -62,6 +62,8 @@ class Queue:
         key = key or uid()
         with self.lock:
             context = {}
+            if kind=="vocal_review":
+                context = dict(parent=payload["asset"])
             if kind=="analysis":
                 context = dict(parent=payload["parent"],edition=payload["revision"],
                                action=payload["action"],language=payload["language"])

@@ -7,7 +7,7 @@ export type Settings={
   spelling:string,auto:boolean
 }
 export const defaults:Settings={mode:'jingle',style:'Acoustic pop',mood:'Bright',brand:'KimVoice',
-  lyrics:'KimVoice, suaramu istimewa',language:'id',vocal:'female',bpm:108,seed:928,eco:true,
+  lyrics:'KimVoice, suaramu jadi istimewa',language:'id',vocal:'female',bpm:108,seed:928,eco:true,
   cores:4,takes:1,spelling:'KimVoice = Kim vois',auto:true}
 
 export function request(settings:Settings,seconds:number,preview:boolean){
@@ -29,4 +29,9 @@ export function insertMusic(mix:Mix,a:Asset){
   }
   tracks[i]={...tracks[i],clips:[place(a,0,mix.seconds*1000)]}
   return {tracks,index:i}
+}
+
+export function musicHistory<T extends {kind:string,state:string}>(jobs:T[],swap:boolean){
+  const kind=swap?'music_swap':'music'
+  return jobs.filter(j=>j.kind===kind&&j.state==='done')
 }

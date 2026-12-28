@@ -40,6 +40,8 @@ from .music.flash import Flash
 from .music.service import MusicStudio
 from .music import routes as music_routes
 from .post.studio import Studio
+from .vocals import routes as vocal_routes, world
+from .vocals.studio import VocalStudio
 from .post import routes as post_routes
 from .store import Conflict, SQLite
 
@@ -49,6 +51,7 @@ def install(app, root, engine, version, providers=None):
     db = SQLite(root/"kimvoice.sqlite3")
     production = Production(root,db,engine,version,providers)
     studio = Studio(root,db,production.clip)
+    vocals = VocalStudio(studio,world,lambda *args: engine.lyric_segments(*args))
     dev = Developer(db)
     app.middleware("http")(dev.monitor)
     weights = directory("KIMVOICE_MODELS","models")/"hdemucs_high_trained.pt"
@@ -95,6 +98,10 @@ def install(app, root, engine, version, providers=None):
             return music.generate(payload,tick)
         if kind=="music_swap":
             return music.convert(payload,tick)
+        if kind=="vocal":
+            return vocals.render(payload,tick)
+        if kind=="vocal_review":
+            return vocals.review(payload["asset"],tick,payload.get("text"))
         if kind=="sing":
             return studio.vocal(payload,tick)
         if kind=="post_mix":
@@ -327,6 +334,7 @@ def install(app, root, engine, version, providers=None):
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
     api.include_router(music_routes.routes(music,queue,get,provider.available,weights))
+    api.include_router(vocal_routes.routes(queue,get))
     api.include_router(post_routes.routes(studio,queue,get))
     api.include_router(cloning_routes.routes(root,queue,get))
     api.include_router(evaluation_routes.routes(queue,get))

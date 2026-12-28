@@ -65,14 +65,19 @@ class OmniEngine:
     def word_segments(self,samples,rate,language):
         return self._segments(samples,rate,language,"word")
 
+    def lyric_segments(self,samples,rate,language):
+        # Sustained vowels can trigger hundreds of identical Whisper tokens.
+        options = dict(max_new_tokens=128,no_repeat_ngram_size=5)
+        return self._recognize(samples,rate,language,options,return_timestamps="word")["chunks"]
+
     def segments(self, samples, rate, language):
         return self._segments(samples,rate,language,True)
 
     def _segments(self,samples,rate,language,timestamps):
         return self._recognize(samples,rate,language,return_timestamps=timestamps)["chunks"]
 
-    def _recognize(self,samples,rate,language,**output):
-        options = {"task":"transcribe"}
+    def _recognize(self,samples,rate,language,limits=None,**output):
+        options = {"task":"transcribe",**(limits or {})}
         if language!="auto":
             options["language"] = language
         return self._asr()._asr_pipe({"array":samples,"sampling_rate":rate},

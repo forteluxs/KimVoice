@@ -39,8 +39,8 @@
   .jp .row{gap:7px}
   .jp .row .grow{flex-basis:100%}
 }
-.jp .composerTabs{gap:4px;border-bottom:1px solid var(--border);padding-bottom:10px}
-.jp .composerTabs button{font-size:15px}
+.jpLegacy summary{cursor:pointer;color:var(--muted);padding:10px 0}
+.jpLegacy>.row{margin-top:12px}
 .jp .musicPane{background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 42%,var(--panel)),var(--panel) 65%)}
 .jp .musicPane strong:first-child{font-size:18px;letter-spacing:-.025em}
 .jp .musicPane strong small{font-size:12px;letter-spacing:0}
@@ -55,3 +55,12 @@
 .jpProgress{border-radius:15px;background:var(--tint);padding:12px 16px;font-variant-numeric:tabular-nums}
 .jpProgress progress{width:auto;min-width:80px}
 .jpProgress strong{overflow-wrap:anywhere}
+.vtPair{display:flex;flex-wrap:wrap;gap:12px}
+.vtPlayer{flex:1 1 300px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;background:var(--sub);border-radius:16px;padding:14px;overflow-wrap:anywhere}
+.vtMetrics{display:flex;overflow:auto;gap:6px}
+.vtMetrics div{min-width:123px;padding:8px;background:var(--panel);border-radius:10px}
+.vtMetrics small,.vtMetrics meter{display:block;width:100%}
+.jp .vtPlayer audio{max-width:100%}
+.jp .row label.grow input{width:100%}
+.jp details{overflow-wrap:anywhere}
+.jp .row label:not(.grow) input[type=checkbox]{width:auto}

@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {request,defaults,insertMusic} from './music'
+import {request,defaults,insertMusic,musicHistory} from './music'
 import {initial,track} from './model'
 
 it('keeps lyrics intact and splits spelling pairs',()=>{
@@ -17,4 +17,11 @@ it('avoids overlapping existing music or trimming an automatic insert',()=>{
   expect(insertMusic({...initial.mix,tracks:result.tracks},a)).toBeNull()
   expect(insertMusic(initial.mix,{...a,duration:30000})).toBeNull()
   expect(insertMusic({...initial.mix,tracks:[track('vo')]},a)?.index).toBe(1)
+})
+
+it('keeps ACE renders separate from conversions and legacy vocals',()=>{
+  const jobs=['music_swap','vocal','sing','music'].map(kind=>({kind,state:'done'}))
+  jobs.push({kind:'music',state:'failed'})
+  expect(musicHistory(jobs,false)).toEqual([jobs[3]])
+  expect(musicHistory(jobs,true)).toEqual([jobs[0]])
 })

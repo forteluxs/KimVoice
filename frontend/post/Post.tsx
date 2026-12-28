@@ -20,10 +20,10 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
   const [unavailable,offline]=useState(false)
   const [master,show]=useState<{id:string,report:Report,payload:Mix}>()
   const [target,view]=useState('')
-  const [composer,mode]=useState(true)
+  const [legacy,showLegacy]=useState(false)
   const [ticket,trackJob]=useState(()=>sessionStorage.getItem('music.pending')||'')
   const completion=jobs.find(j=>j.id===ticket&&['done','failed','cancelled'].includes(j.state))
-  const recent=jobs.filter(j=>['sing','post_mix','music','music_swap'].includes(j.kind))
+  const recent=jobs.filter(j=>['sing','vocal','vocal_review','post_mix','music','music_swap'].includes(j.kind))
   const done=recent.filter(j=>j.state==='done')
   const finished=done[0]?.id
   const exports=done.filter(j=>j.kind==='post_mix')
@@ -36,7 +36,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
   useEffect(()=>{
     let current=true
     Promise.all([api<Asset[]>('post/assets'),api<Asset[]>('assets')]).then(([a,b])=>{
-      if(current){list([...a,...b]);if(a[0]?.score)pick(a[0].id)}
+      if(current)list([...a,...b])
     }).catch(e=>{if(current){warn(e.message);offline(true)}})
     return ()=>{current=false}
   },[finished])
@@ -136,11 +136,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
       <button onClick={()=>{h.snapshot();edit(initial);select([0,0]);seek(0)}}>＋ {t('Baru','New')}</button>
     </div>
     {h.error&&<p role="alert">{t('Penyimpanan browser gagal','Browser storage failed')}</p>}
-    <div className="row composerTabs">
-      <button aria-pressed={composer} onClick={()=>mode(true)}>AI Music Studio</button>
-      <button aria-pressed={!composer} onClick={()=>mode(false)}>{t('Editor nada','Note editor')}</button>
-    </div>
-    {composer?<Music {...{voices,t,assets,asset,jobs,busy,pick}} seconds={mix.seconds} submit={submitMusic}/>:<Singer {...{score,t,voices,busy}} update={score=>edit({score,mix})} submit={()=>run(async()=>{await api('post/sing',score)})}/>}
+    <Music {...{voices,t,assets,asset,jobs,busy,pick}} seconds={mix.seconds} submit={submitMusic}/>
     {active&&<JobProgress job={active} t={t}/>}
     {(error||recent[0]?.error)&&<p role="alert">{error||recent[0].error}</p>}
     <div className="jpBox">
@@ -149,8 +145,6 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
         <select aria-label={t('Durasi','Duration')} value={mix.seconds} onChange={e=>change({seconds:+e.target.value})}>
           {[15,30,60].map(s=><option key={s} disabled={mix.tracks.some(tr=>tr.clips.some(c=>c.start+c.length>s*1000))} value={s}>{s} s</option>)}
         </select>
-        <small>{templateReady?t('Tambahkan template','Add template'):t('Template perlu trek musik dan SFX kosong','Templates need empty music and SFX tracks')}</small>
-        {['Pulse','Soft'].map(style=><button disabled={pending||!templateReady} key={style} onClick={()=>run(()=>template(style.toLowerCase()))}>＋ {style}</button>)}
       </div>
       <div className="row">
         <label>{t('Impor stereo','Import stereo')}<input type="file" accept="audio/*" disabled={pending} onChange={e=>{
@@ -160,7 +154,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
           {!assets.length&&<option>—</option>}
           {assets.map(a=><option key={a.id} value={a.id}>{a.name} · {(a.duration/1000).toFixed(2)} s {a.bpm?' · ~'+a.bpm+' BPM':''}</option>)}</select></label>
         {asset&&<audio controls preload="none" src={media(asset.id)}/>}
-        {asset?.score&&<button onClick={()=>edit({mix,score:asset.score!})}>{t('Buka nada','Load notes')}</button>}
+        {asset?.score&&<button onClick={()=>{edit({mix,score:asset.score!});showLegacy(true)}}>{t('Buka nada','Load notes')}</button>}
         <button className="primary" disabled={!asset||!mix.tracks[selected[0]]||pending} onClick={()=>add(asset)}>＋ {t('Ke trek','To track')} {selected[0]+1}</button>
       </div>
       <div className="row">
@@ -182,5 +176,17 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
       </div>
     </div>
     {master&&<Master key={master.id} id={master.id} report={master.report} t={t}/>}
+    <details className="jpLegacy" open={legacy} onToggle={e=>showLegacy(e.currentTarget.open)}>
+      <summary>{t('Proyek lama · Editor nada dan loop','Legacy projects · Note editor and loops')}</summary>
+      {legacy&&<>
+        <p>{t('PSOLA dan WORLD bisa terdengar sintetis. Gunakan ACE Music di atas untuk membuat lagu baru.','PSOLA and WORLD can sound synthetic. Use ACE Music above for new songs.')}</p>
+        <Singer {...{score,t,voices,busy,assets,run,jobs}} update={score=>edit({score,mix})}
+          submit={()=>run(async()=>{await api('post/sing',score)})}/>
+        <div className="row">
+        <small>{templateReady?t('Tambahkan template','Add template'):t('Template perlu trek musik dan SFX kosong','Templates need empty music and SFX tracks')}</small>
+        {['Pulse','Soft'].map(style=><button disabled={pending||!templateReady} key={style} onClick={()=>run(()=>template(style.toLowerCase()))}>＋ {style}</button>)}
+        </div>
+      </>}
+    </details>
   </section>
 }

@@ -19,8 +19,8 @@ def tokens(text,language="id"):
     return words(normalize(text,{},language,True))
 
 
-def align(text,observations):
-    expected = tokens(text)
+def align(text,observations,language="id"):
+    expected = tokens(text,language)
     if not expected:
         raise ValueError("Naskah kosong / No words to evaluate")
     heard,times = [],[]
@@ -36,7 +36,7 @@ def align(text,observations):
             if QUANTITY.fullmatch(combined):
                 value, end = combined, following["end"]
                 i += 1
-        for word in tokens(value):
+        for word in tokens(value,language):
             heard.append(word)
             times.append((chunk["start"],end))
     rows = []

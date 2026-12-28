@@ -10,6 +10,7 @@ RATE = 48000
 
 class Note(Record):
     lyric: str = Field(min_length=1, max_length=32, pattern=r"^\S+$")
+    reading: str = Field("", max_length=32, pattern=r"^\S*$")
     midi: int = Field(ge=40, le=79)
     beats: float = Field(ge=.5, le=4)
 

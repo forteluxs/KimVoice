@@ -1,5 +1,5 @@
-export type Asset={id:string,name:string,duration:number,bpm?:number,score?:Score}
-export type Note={lyric:string,midi:number,beats:number}
+export type Asset={id:string,name:string,duration:number,bpm?:number,score?:Score,vocal?:Vocal}
+export type Note={lyric:string,reading?:string,midi:number,beats:number}
 export type Score={notes:Note[],bpm:number,voice:string|null,language:string,vibrato:number}
 export type Clip={asset:string,start:number,offset:number,length:number,attack:number,release:number,loop:boolean}
 export type Role='vo'|'sing'|'music'|'sfx'
@@ -36,3 +36,6 @@ export function crossfade(a:Clip,b:Clip,ms:number){
   if(overlap<=0||a.start+a.length-overlap+b.length>ms)return null
   return [{...a,release:overlap},{...b,start:a.start+a.length-overlap,attack:overlap}]
 }
+export type Settings={source:string|null,expression:string,harmony:number,correction:number,cleanup:boolean}
+export type Vocal={settings:Settings,backing:string|null,rate:number,mae:number|null,detected:number,
+  rows:{start:number,end:number,source_ms?:number[],cents?:number|null,voiced?:number}[]}
