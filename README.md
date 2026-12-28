@@ -1,8 +1,8 @@
 # KimVoice Studio
 
-**English** · [Bahasa Indonesia](README.id.md) · [Quick start](#quick-start) · [Transcription](#transcribe-a-recording) · [API](#api-and-integrations)
+**English** · [Bahasa Indonesia](README.id.md) · [Quick start](#quick-start) · [Music](#make-a-jingle-with-ace-music) · [Transcription](#transcribe-a-recording) · [Roadmap](#music-roadmap) · [API](#api-and-integrations)
 
-KimVoice Studio is a local audio production app for Linux. Turn scripts into multi-speaker narration, transcribe recordings, or replace a speaker’s voice while keeping the timing of the original performance.
+KimVoice Studio is a local audio production app for Linux. Turn scripts into multi-speaker narration, transcribe recordings, or create a jingle with ACE Music. Arrange speech and music on a timeline and export a stereo mix with separate tracks.
 
 The studio runs on CPU and opens in your browser. English and Indonesian interfaces are available. Once the required models are on disk, the built-in tools can run offline.
 
@@ -19,7 +19,7 @@ The studio runs on CPU and opens in your browser. English and Indonesian interfa
 | **Voice cloning and design** | Create reusable profiles from authorized recordings or voice attributes. Train and compare experimental OmniVoice LoRA adapters. |
 | **VoiceSwap** | Change a single speaker’s voice directly from audio or video. Follow the original pitch contour and optionally mix the background back in. |
 | **[Jingle Studio](docs/P15.md)** | Create ACE Music tracks, arrange voice and music, then export a 15, 30 or 60 second stereo mix and stems. |
-| **[AI Music Studio](docs/P16.md)** | Generate local ACE Flash jingles, songs and instrumentals, compare takes or try experimental singing voice conversion. |
+| **[ACE Music](docs/P16.md)** | Generate local ACE Flash jingles, songs and instrumentals, compare takes or try experimental singing voice conversion. |
 | **[Legacy vocal takes](docs/P17.md)** | Control a solo melody with MIDI, tune vocals with WORLD, add harmony, redo one note and compare pitch and lyric checks. |
 | **Dubbing** | Edit or translate captions yourself, then synthesize replacement speech at the saved cue times. |
 | **Voice Inspector and Auto Repair** | Jump to suspected clicks, crackle, clipping or hiss. Repair selected clicks and crackle in a separate copy and compare the result with the original. |
@@ -29,7 +29,7 @@ For Indonesian narration, you can correct the spoken spelling of a word, includi
 
 ## Quick start
 
-The tested setup uses **Linux x86-64**, **Python 3.12** with venv, **Node.js 22.12+** with npm, Git, FFmpeg and FFprobe. The default setup runs without a GPU. The local test machine has an Intel Core i7-6820HQ and 30 GiB of usable RAM. Minimum RAM requirements have yet to be measured.
+The tested setup uses **Linux x86-64**, **Python 3.12** with venv, **Node.js 22.12+** with npm, Git, FFmpeg and FFprobe. The default setup runs without a GPU. The local test machine has an Intel Core i7-6820HQ and 30 GiB of usable RAM. Minimum RAM requirements have yet to be measured. If pip builds PyWORLD from source, you will also need a C++ compiler and Python development headers.
 
 Allow space for Python packages, model weights and generated media. The OmniVoice and Whisper caches on the test machine occupy about **4.7 GiB** combined. Initial setup requires internet access.
 
@@ -79,6 +79,27 @@ To stop the server, press **Ctrl+C** once and let the current processing step fi
 2. Choose **Split sentences** to control timing separately for each sentence. Start with the automatic voice or select a saved profile.
 3. Preview a segment, adjust the pronunciation or pause, then choose **Generate all**. Open **Queue & history** to revisit the render and download the files.
 
+### Make a jingle with ACE Music
+
+ACE Music V1 Flash Q4 is the default generator for jingles, songs and instrumentals in **Jingle Studio**. Install it separately after the quick start. The CPU runtime requires Linux x86-64 with AVX2, BMI2, FMA and F16C. Allow about **4.9 GB** for the weights plus space for the runtime and audio.
+
+Stop the studio, then run these commands from the repository root.
+
+```bash
+bash setup-flash.sh
+bash start.sh
+```
+
+1. Open [Jingle Studio](http://127.0.0.1:7863/voice/#jingle) and choose **Ad jingle**, **Lyrics to song** or **Instrumental**.
+2. For a first jingle, try Indonesian vocals, acoustic pop and 108 BPM. Enter `KimVoice, suaramu jadi istimewa` as the lyric and `KimVoice = Kim vois` under **Pronunciation**. **Check text** shows what the model will receive.
+3. Choose **Try 5 sec** to audition the style. The preview is a separate generation. A longer take can have a different melody.
+4. Set the timeline to 15, 30 or 60 seconds and choose **Generate music**. Compare up to three takes. The star reflects signal levels, silence and clipping. Listen for pronunciation and musical phrasing before choosing a take.
+5. Add the take to the music track if it was not placed automatically. Layer narration on another track and choose **Export mix & stems**. Stems correspond to timeline tracks. A generated song arrives as one stereo file.
+
+On the i7-6820HQ test machine, a five-second preview took **2 min 44 s** and a separate 15-second jingle took **7 min 31 s**. Both runs used the four-core setting without a cache hit. These are individual runs. Repeating a request with the same settings can reuse cached audio.
+
+See the [ACE Music guide](docs/P16.md) for setup, model terms and experimental **Singing VoiceSwap**. For older MIDI and WORLD projects, expand **Legacy projects** below the timeline. [Legacy editor guide](docs/P17.md).
+
 ### Transcribe a recording
 
 For **YouTube or long recordings**, open **Audio studio → YouTube & long audio**. Upload audio or video up to **1 GiB and 4 hours**, or paste a public YouTube speech video URL you have permission to download. YouTube requires `yt-dlp` and Node.js on your PATH. Choose a language and click **Transcribe**.
@@ -113,6 +134,7 @@ Run the setup scripts from the repository root, then restart the studio. Use the
 | --- | --- | --- |
 | [OmniVoice](https://github.com/k2-fsa/OmniVoice) | Default speech synthesis, voice profiles and LoRA | Required at startup. Follow the quick start. |
 | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) | Transcription and speech checks | Included in the model download above |
+| [ACE Music V1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) | Jingles, songs and instrumentals | `bash setup-flash.sh` · [CPU setup](docs/P16.md) |
 | [VoxCPM2](https://github.com/OpenBMB/VoxCPM) | Alternative CPU synthesis with [GGUF weights](https://huggingface.co/DennisHuang648/VoxCPM2-GGUF) | `bash setup-voxcpm2.sh` · requires curl, make and a C++ compiler |
 | [OpenVoice V2](https://github.com/myshell-ai/OpenVoice) | VoiceSwap | `bash setup-voiceswap.sh` |
 | [Hybrid Demucs](https://github.com/facebookresearch/demucs) | Vocal and background separation | `bash setup-isolation.sh` |
@@ -163,9 +185,23 @@ bash build.sh
 
 The standard test suite uses test doubles for model inference. The build runs frontend tests, TypeScript checks and the production bundle. See the [installation guide](docs/INSTALL.md) for optional model tests and their audio fixture.
 
+## Music roadmap
+
+**P18 is a proposal.** The following ideas are under consideration for future releases.
+
+- Draft lyrics and plan sections such as verses, choruses and bridges. Save genre presets and vocal direction.
+- Connect separation, Singing VoiceSwap and mastering in one workflow. Add synchronized karaoke lyrics.
+- Estimate CPU render times and investigate whether the engine can extend a song or regenerate a selected section.
+
 ## Documentation
 
-The detailed guides are currently in Indonesian.
+### Music guides in English
+
+- [Timeline, mixing and export](docs/P15.md)
+- [ACE Music setup, generation and Singing VoiceSwap](docs/P16.md)
+- [Legacy MIDI and vocal takes](docs/P17.md)
+
+### Guides in Indonesian
 
 - [Installation and verification](docs/INSTALL.md)
 - [API, SDK, MCP and KimvidGen](docs/P3.md)

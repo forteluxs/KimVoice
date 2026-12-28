@@ -1,8 +1,8 @@
 # KimVoice Studio
 
-[English](README.md) · **Bahasa Indonesia**
+[English](README.md) · **Bahasa Indonesia** · [Mulai](#mulai) · [Musik](#buat-jingle-dengan-ace-music) · [Rencana P18](#rencana-p18)
 
-Studio produksi suara lokal untuk Linux. Buat narasi, transkripsikan audio atau video, ganti suara pembicara, dan periksa gangguan audio langsung di perangkat sendiri. Antarmuka tersedia dalam bahasa Indonesia dan Inggris.
+Studio produksi suara lokal untuk Linux. Buat narasi, transkripsikan rekaman, atau hasilkan jingle dengan ACE Music. Susun suara dan musik di linimasa lalu ekspor hasilnya dalam format stereo. Antarmuka tersedia dalam bahasa Indonesia dan Inggris.
 
 ![Beranda KimVoice Studio dengan profil dan proyek contoh](docs/images/studio.png)
 
@@ -23,11 +23,36 @@ Buka [KimVoice Studio](http://127.0.0.1:7863/voice/). Klik **ID** jika antarmuka
 | Mengubah audio atau video menjadi teks | **Studio audio → Impor audio atau video → Transkripsi**. Pilih bahasa dan klik **Proses**. Pilih **Gunakan transkrip**, periksa teks dan waktu, lalu **Simpan subtitle**. Unduh TXT, SRT, atau VTT. |
 | Membuat profil suara | **Pustaka suara → Kloning** untuk rekaman berizin atau **Desain** untuk membuat suara dari atribut. |
 | Mengganti suara | **Studio audio → VoiceSwap**. Pilih profil tujuan, lalu bandingkan sumber dan hasil. |
-| [Jingle Studio](docs/P15.md) | **Menu → Jingle Studio**. Buat vokal AI per suku kata, susun klip, tambahkan musik, lalu ekspor mix dan stem. |
-| [AI Music Studio](docs/P16.md) | **Menu → Jingle Studio → AI Music Studio**. Buat jingle, lagu atau musik latar dengan ACE Flash Q4 lokal. Bandingkan take dan coba Singing VoiceSwap. |
+| [Jingle Studio](docs/P15.md) | **Menu → Jingle Studio**. Susun klip narasi dan musik, lalu ekspor mix dan stem per trek. |
+| [ACE Music](docs/P16.md) | **Menu → Jingle Studio → ACE Music**. Buat jingle, lagu atau musik latar dengan ACE Flash Q4 lokal. Bandingkan take dan coba Singing VoiceSwap. |
 | Memeriksa bunyi klik | **Studio audio → Voice Inspector**. Dengarkan titik yang ditandai lalu gunakan **Auto Repair** untuk menyimpan salinan. Clipping dan desis perlu ditinjau manual. |
 
 Batas unggahan untuk penyuntingan dan dubbing di Studio audio adalah 64 MiB dan 10 menit. Rekaman contoh di tangkapan layar tidak disertakan dalam repositori.
+
+## Buat jingle dengan ACE Music
+
+KimVoice menggunakan ACE Music V1 Flash Q4 untuk membuat jingle, lagu, dan musik instrumental. Pasang model ini secara terpisah setelah instalasi dasar. Siapkan Linux x86-64 dengan AVX2, BMI2, FMA, dan F16C serta ruang sekitar **4,9 GB** untuk bobot model, di luar kebutuhan aplikasi dan audio.
+
+Hentikan server, lalu jalankan dari direktori utama repositori.
+
+```bash
+bash setup-flash.sh
+bash start.sh
+```
+
+1. Buka [Jingle Studio](http://127.0.0.1:7863/voice/#jingle). Pilih **Jingle iklan**, **Lirik ke lagu**, atau **Instrumental**.
+2. Untuk jingle pertama, coba gaya acoustic pop, bahasa Indonesia, dan tempo 108 BPM. Isi lirik dengan `KimVoice, suaramu jadi istimewa`. Masukkan `KimVoice = Kim vois` di **Pelafalan**, lalu pilih **Cek teks**.
+3. Pilih **Coba 5 dtk** untuk mendengar contoh gaya musik. Model membuat pratinjau secara terpisah sehingga melodi versi panjang bisa berbeda.
+4. Atur durasi 15, 30, atau 60 detik lalu pilih **Buat musik**. Bandingkan hingga tiga take. Tanda bintang menilai level sinyal, bagian hening, dan clipping. Dengarkan pelafalan dan alunan vokalnya sebelum memilih.
+5. Masukkan hasil pilihan ke trek musik jika belum terpasang otomatis. Tambahkan narasi di trek lain lalu pilih **Ekspor mix & stem**. Setiap stem mewakili satu trek di linimasa. Lagu dari ACE masuk sebagai satu berkas stereo.
+
+Pada dua uji terpisah di i7-6820HQ dengan pengaturan empat inti CPU tanpa cache, pratinjau lima detik memerlukan **2 menit 44 detik** dan jingle 15 detik memerlukan **7 menit 31 detik**. Waktu di perangkat lain bisa berbeda.
+
+Lihat [panduan ACE Music](docs/P16.md) untuk pemasangan, ketentuan model, dan Singing VoiceSwap eksperimental. Untuk membuka proyek MIDI atau WORLD, pilih **Proyek lama** di bawah linimasa. [Panduan editor lama](docs/P17.md).
+
+## Rencana P18
+
+**P18 masih berupa usulan.** Fitur yang sedang dipertimbangkan meliputi pembuatan draf lirik, struktur lagu, preset genre, arahan vokal, lirik karaoke, dan estimasi waktu render CPU. Usulan alur produksi terpadu menghubungkan pemisahan vokal, Singing VoiceSwap, dan mastering. Kemampuan memperpanjang lagu atau membuat ulang bagian tertentu masih perlu diuji.
 
 ## Model dan panduan
 
