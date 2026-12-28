@@ -40,9 +40,9 @@ def frames(ms):
     return ms*RATE//1000
 
 
-def envelope(voice, previous):
+def envelope(voice, previous, rate=RATE):
     """Follow speech in 10 ms windows with faster attack than release."""
-    window = RATE//100
+    window = rate//100
     padded = np.pad(voice,(0,(-len(voice))%window))
     level = np.sqrt(np.mean(padded.reshape(-1,window)**2,axis=1))
     points = [previous]

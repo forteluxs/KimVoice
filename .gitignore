@@ -17,6 +17,7 @@ dist/
 *.egg-info/
 
 # Local credentials, private media and agent state
+/HANDOFF.md
 .env.*
 !.env.example
 .aws/

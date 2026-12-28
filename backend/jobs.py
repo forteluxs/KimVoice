@@ -17,6 +17,12 @@ class JobStore(Protocol):
     def queued_ids(self, limit=-1) -> list[str]: ...
 
 
+CANCELLABLE_RESULTS = frozenset({
+    "render", "transcript", "analysis", "evaluation", "clone_scan",
+    "sing", "post_mix", "music", "music_swap",
+})
+
+
 class Cancelled(Exception):
     pass
 
@@ -69,7 +75,7 @@ class Queue:
         with self.lock:
             job = self.repo.get("job",key)
             # A render may finish encoding after its last cancellation checkpoint.
-            if (job["kind"] in ("render","transcript","analysis","evaluation","clone_scan") and job["state"]=="stopping"
+            if (job["kind"] in CANCELLABLE_RESULTS and job["state"]=="stopping"
                     and changes.get("state") in ("done","failed")):
                 changes = {"state":"cancelled"}
             revision = job.pop("revision")
@@ -87,9 +93,11 @@ class Queue:
 
     def tick(self, key, completed, total):
         with self.lock:
-            if self.repo.get("job",key)["state"]=="stopping" or self.stop.is_set():
+            job = self.repo.get("job",key)
+            if job["state"]=="stopping" or self.stop.is_set():
                 raise Cancelled()
-            self.update(key,progress=completed,total=total)
+            if job.get("progress")!=completed or job.get("total")!=total:
+                self.update(key,progress=completed,total=total)
 
     def next(self):
         with self.lock:

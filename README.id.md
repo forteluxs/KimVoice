@@ -23,6 +23,8 @@ Buka [KimVoice Studio](http://127.0.0.1:7863/voice/). Klik **ID** jika antarmuka
 | Mengubah audio atau video menjadi teks | **Studio audio → Impor audio atau video → Transkripsi**. Pilih bahasa dan klik **Proses**. Pilih **Gunakan transkrip**, periksa teks dan waktu, lalu **Simpan subtitle**. Unduh TXT, SRT, atau VTT. |
 | Membuat profil suara | **Pustaka suara → Kloning** untuk rekaman berizin atau **Desain** untuk membuat suara dari atribut. |
 | Mengganti suara | **Studio audio → VoiceSwap**. Pilih profil tujuan, lalu bandingkan sumber dan hasil. |
+| [Jingle Studio](docs/P15.md) | **Menu → Jingle Studio**. Buat vokal AI per suku kata, susun klip, tambahkan musik, lalu ekspor mix dan stem. |
+| [AI Music Studio](docs/P16.md) | **Menu → Jingle Studio → AI Music Studio**. Buat jingle, lagu atau musik latar dengan ACE Flash Q4 lokal. Bandingkan take dan coba Singing VoiceSwap. |
 | Memeriksa bunyi klik | **Studio audio → Voice Inspector**. Dengarkan titik yang ditandai lalu gunakan **Auto Repair** untuk menyimpan salinan. Clipping dan desis perlu ditinjau manual. |
 
 Batas unggahan untuk penyuntingan dan dubbing di Studio audio adalah 64 MiB dan 10 menit. Rekaman contoh di tangkapan layar tidak disertakan dalam repositori.

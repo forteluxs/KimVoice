@@ -1,0 +1,57 @@
+.jp{display:grid;gap:18px;min-width:0}
+.jp>*{min-width:0}
+.jp h2{margin:0}
+.jp .row{align-items:center;gap:10px}
+.jp .row>*{max-width:100%;min-width:0}
+.jp .row label:not(.grow) input{width:110px}
+.jp input[type=file]{width:190px!important}
+.jp audio{height:38px;width:236px}
+.jp select,.jp input:not([type=range]){width:auto;max-width:100%}
+.jp .grow{flex:1 1 160px}
+.jp label.grow select{width:100%}
+.jpBox{display:grid;gap:16px;border:1px solid var(--border);background:var(--panel);border-radius:22px;padding:clamp(12px,2vw,24px);min-width:0;grid-template-columns:minmax(0,1fr)}
+.jpBox p{font-size:13px;color:var(--muted);margin:0}
+.jp [role=alert]{color:var(--hot)}
+.jp button[aria-pressed=true]{background:var(--tint);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.jpNotes{display:flex;gap:5px;overflow:auto;padding:2px}
+.jpNotes button{min-width:70px;background:var(--sub);position:relative;flex-direction:column;justify-content:space-between;height:112px;border-radius:14px;padding:6px 10px}
+.jpNotes i{position:absolute;left:8%;width:84%;height:7px;border-radius:6px;background:var(--accent)}
+.jpNotes button:last-child{justify-content:center;min-width:40px;font-size:20px}
+.jpBoard{display:grid;gap:5px;overflow-x:auto}
+.jpLane{display:grid;grid-template-columns:92px 30px 30px 1fr;align-items:center;gap:4px;min-width:0;--tone:#ceb9fa}
+.jpLane.vo{--tone:#f5c4a3}
+.jpLane.music{--tone:#93dbca}
+.jpLane.sfx{--tone:#ebce7c}
+.jpLane>button{padding:5px 3px;white-space:nowrap;font-size:12px}
+.jpLane.chosen>button:first-child{color:#251e37;background:var(--tone)}
+.jpRail{height:50px;position:relative;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,var(--border) 0 1px,transparent 1px),var(--bg)}
+.jpRail button,.jpRail button[aria-pressed=true]{display:block;position:absolute;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;top:4px;bottom:4px;text-align:left;background:var(--tone);color:#251e37;border-radius:7px;padding:2px 6px;cursor:grab}
+.jpRail button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #514079;z-index:1}
+.jpRail i{pointer-events:none;position:absolute;top:0;bottom:0;width:2px;background:#ff5744;z-index:2}
+.jpEdit{padding:12px;border-radius:14px;background:var(--bg)}
+.jp output{font-variant-numeric:tabular-nums}
+.jpRuler{display:flex;justify-content:space-between;margin-left:164px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.jpEdit select{max-width:145px}
+@media(max-width:620px){
+  .jpRuler{margin-left:128px}
+  .jpLane{grid-template-columns:70px 23px 23px 1fr}
+  .jp .row label:not(.grow) input{width:95px}
+  .jp .row{gap:7px}
+  .jp .row .grow{flex-basis:100%}
+}
+.jp .composerTabs{gap:4px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.jp .composerTabs button{font-size:15px}
+.jp .musicPane{background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 42%,var(--panel)),var(--panel) 65%)}
+.jp .musicPane strong:first-child{font-size:18px;letter-spacing:-.025em}
+.jp .musicPane strong small{font-size:12px;letter-spacing:0}
+.musicGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.musicGrid>div,.musicResults{display:grid;align-content:start;gap:12px;min-width:0}
+.jp .musicGrid label.grow input,.jp .musicGrid textarea{width:100%;max-width:100%;min-width:0}
+.musicPane pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:14px;border-radius:10px;font:inherit}
+.jp .musicPane .row .musicCheck{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.jp .musicPane .row .musicCheck input{width:16px;accent-color:var(--accent)}
+.jp .musicResults{border-top:1px solid var(--border);padding-top:12px}
+@media(max-width:770px){.musicGrid{grid-template-columns:minmax(0,1fr);gap:12px}}
+.jpProgress{border-radius:15px;background:var(--tint);padding:12px 16px;font-variant-numeric:tabular-nums}
+.jpProgress progress{width:auto;min-width:80px}
+.jpProgress strong{overflow-wrap:anywhere}

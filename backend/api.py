@@ -36,6 +36,11 @@ from .speech import defaults
 from .pronunciation import SpeechLanguage
 from .jobs import Queue
 from .service import Production
+from .music.flash import Flash
+from .music.service import MusicStudio
+from .music import routes as music_routes
+from .post.studio import Studio
+from .post import routes as post_routes
 from .store import Conflict, SQLite
 
 
@@ -43,6 +48,7 @@ def install(app, root, engine, version, providers=None):
     root.mkdir(parents=True,exist_ok=True,mode=0o700)
     db = SQLite(root/"kimvoice.sqlite3")
     production = Production(root,db,engine,version,providers)
+    studio = Studio(root,db,production.clip)
     dev = Developer(db)
     app.middleware("http")(dev.monitor)
     weights = directory("KIMVOICE_MODELS","models")/"hdemucs_high_trained.pt"
@@ -76,7 +82,23 @@ def install(app, root, engine, version, providers=None):
         session.cache_clear()
         phonemes.load.cache_clear()
 
+    def release_for_music():
+        clear_evaluation_models()
+        engine.release()
+
+    flash = Flash(directory("KIMVOICE_FLASH_RUNTIME",".runtime/flash"),
+                  directory("KIMVOICE_FLASH_MODEL",weights.parent/"ace-flash/flash.gguf"))
+    music = MusicStudio(studio,flash,workshop.swap,release_for_music)
+
     def execute(kind,key,payload,tick):
+        if kind=="music":
+            return music.generate(payload,tick)
+        if kind=="music_swap":
+            return music.convert(payload,tick)
+        if kind=="sing":
+            return studio.vocal(payload,tick)
+        if kind=="post_mix":
+            return studio.export(key,payload,tick)
         if kind=="release":
             clear_evaluation_models()
         if kind=="clone_scan":
@@ -304,6 +326,8 @@ def install(app, root, engine, version, providers=None):
                     pass
         return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache"})
 
+    api.include_router(music_routes.routes(music,queue,get,provider.available,weights))
+    api.include_router(post_routes.routes(studio,queue,get))
     api.include_router(cloning_routes.routes(root,queue,get))
     api.include_router(evaluation_routes.routes(queue,get))
     api.include_router(review_routes.routes(review,queue,get))

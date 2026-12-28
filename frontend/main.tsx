@@ -1,6 +1,6 @@
 import {CloneResult} from './CloneStudio'
 import {Evaluation} from './Evaluation'
-import {useEffect,useRef,useState} from 'react'
+import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {MotionConfig} from 'motion/react'
 import {api,root,health} from './api'
@@ -20,8 +20,10 @@ import '@fontsource-variable/newsreader/wght-italic.css'
 import './style.css'
 import './studio.css'
 import './home.css'
+import './post/post.css'
 import type {QuickDraft} from './QuickSpeech'
 
+const Post=lazy(()=>import('./post/Post').then(m=>({default:m.Post})))
 const storageKey='kimvoice.draft.v1'
 function initial():Draft{
   try{const value=localStorage.getItem(storageKey);if(value)return JSON.parse(value)}
@@ -34,7 +36,16 @@ function App(){
   const t=(id:string,en:string)=>english?en:id
   const [light,theme]=useState(localStorage.theme!=='dark')
   const [quick,setQuick]=useState<QuickDraft>({language:english?'en':'id',natural:true,voice:''})
-  const [page,go]=useState('home')
+  const [page,go]=useState(location.hash==='#jingle'?'post':'home')
+  useEffect(()=>{
+    const onHash=()=>go(location.hash==='#jingle'?'post':'home')
+    window.addEventListener('hashchange',onHash)
+    return ()=>window.removeEventListener('hashchange',onHash)
+  },[])
+  useEffect(()=>{
+    if(page==='post'||location.hash==='#jingle')
+      history.replaceState(null,'',location.pathname+location.search+(page==='post'?'#jingle':''))
+  },[page])
   const [transcript,setTranscript]=useState('')
   function openTranscript(id=''){setTranscript(id);go('transcripts')}
   const [toolJob,setToolJob]=useState('')
@@ -59,12 +70,14 @@ function App(){
     ['projects','M3 6h7l2 3h9v11H3Z',t('Proyek','Projects')],
     ['jobs','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2',t('Antrean & riwayat','Queue & history')],
     ['tools','M3 9v6m4-10v14M12 2v20M17 6v12m4-9v6',t('Studio audio','Audio studio')],
+    ['post','M9 18V5l12-3v13M9 18a3 3 0 1 1-3-3h3m12 0a3 3 0 1 1-3-3h3','Jingle Studio'],
     ['evaluation','M2 16h3V8H2zm7 0h3V4H9zm7 0h2v-5h-2z',t('Evaluasi suara','Voice evaluation')],
     ['transcripts','M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',t('Transkripsi','Transcription')],
     ['developer','M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18','Developer'],
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
   ]
   const kindNames:Record<string,string>={
+    music:'ACE Music',music_swap:'Singing VoiceSwap',sing:'AI Singing',post_mix:'Jingle Studio',
     clone_scan:t('Analisis referensi','Reference scan'),clone_build:t('Kloning multi-referensi','Multi-reference clone'),
     transcript:t('Transkripsi','Transcription'),tool:t('Alat audio','Audio tool'),comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
     render:t('Sintesis','Synthesis'),load:t('Muat model','Load model'),release:t('Lepas model','Unload model')
@@ -181,6 +194,7 @@ function App(){
       {page==='home'&&<Dashboard openTool={openTool} lib={lib} jobs={jobs} t={t}
         draft={quick} change={setQuick} busy={busy||!online||active.some(j=>j.id===pending.current)}
         edit={open} generate={generate} go={navigate} load={load} listen={listen} resume={p.scenes.some(s=>!!s.text)}/>}
+      {page==='post'&&<Suspense fallback={<progress/>}><Post jobs={jobs} voices={lib.voices} t={t}/></Suspense>}
       {page==='edit'&&<Editor hasVox={!!lib.providers?.includes('voxcpm2')} hasLaras={!!lib.providers?.includes('laras')} submit={submit} refreshKey={jobs.filter(j=>j.kind==='takes'||j.kind==='render').reduce((n,j)=>n+j.progress+(j.state==='done'?1:0),0).toString()} key={editorVersion} p={p} patch={patch} voices={lib.voices} t={t} generate={generate} save={save} busy={busy||!online}/>}
       {page==='voices'&&<Voices refresh={refresh} library={lib} t={t} submit={submit} useVoice={voice=>{patch({provider:"omnivoice",scenes:p.scenes.map(x=>({...x,voice}))});go('edit')}}/>}
       {page==='projects'&&<Projects items={lib.projects} video={video} t={t} open={open} load={load}/>}
@@ -194,6 +208,7 @@ function App(){
             <button onClick={async()=>open((await api<Render>('jobs/'+j.id)).payload.project)}>{t('Salin naskah','Copy script')}</button>
             {j.kind==='render'&&<button className="primary" onClick={()=>listen(j.id)}>▶ {t('Buka hasil','Open result')}</button>}</>}
           {(j.kind==='transcript'||j.kind==='analysis')&&<button onClick={()=>openTranscript(j.parent||j.id)}>{t('Buka transkrip','Open transcript')}</button>}
+          {['post_mix','sing','music','music_swap'].includes(j.kind)&&<button onClick={()=>go('post')}>Jingle Studio</button>}
           {j.state==='done'&&j.kind==='tool'&&<button onClick={()=>openTool(j.id)}>{t('Buka di Studio audio','Open in Audio studio')}</button>}
           {j.state==='done'&&j.kind==='render'&&<button onClick={async()=>{
             await api('assets/render/'+j.id,{});setToolJob('');go('tools')

@@ -1,0 +1,83 @@
+"""Jingle score and edit boundaries. Timeline integers are milliseconds."""
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from ..domain import Key, Name, Record
+
+RATE = 48000
+
+
+class Note(Record):
+    lyric: str = Field(min_length=1, max_length=32, pattern=r"^\S+$")
+    midi: int = Field(ge=40, le=79)
+    beats: float = Field(ge=.5, le=4)
+
+
+class Song(Record):
+    notes: list[Note] = Field(min_length=1, max_length=32)
+    bpm: int = Field(ge=60, le=180)
+    voice: Key | None = None
+    language: Literal["id","en","ar"] = "id"
+    vibrato: int = Field(ge=0, le=70, default=24)
+
+    @model_validator(mode="after")
+    def check(self):
+        if not self.words or sum(n.beats for n in self.notes)*60 > 60*self.bpm:
+            raise ValueError("Isi lirik, maksimal 60 s / Enter lyrics, maximum 60 s")
+        return self
+
+    @property
+    def words(self):
+        return [n.lyric for n in self.notes if n.lyric != "-"]
+
+    def frames(self):
+        beats, start = 0., 0
+        for note in self.notes:
+            beats += note.beats
+            end = round(beats*RATE*60/self.bpm)
+            yield note, end-start
+            start = end
+
+
+class Clip(Record):
+    asset: Key
+    start: int = Field(ge=0, lt=60000)
+    offset: int = Field(ge=0, le=600000, default=0)
+    length: int = Field(ge=10, le=60000)
+    attack: int = Field(ge=0, default=5)
+    release: int = Field(ge=0, default=5)
+    loop: bool = False
+
+    @model_validator(mode="after")
+    def bounds(self):
+        if self.attack+self.release > self.length:
+            raise ValueError("Fade > clip")
+        return self
+
+
+class Track(Record):
+    role: Literal["vo","sing","music","sfx"]
+    gain: float = Field(ge=-60, le=12, default=0)
+    pan: float = Field(ge=-1, le=1, default=0)
+    solo: bool = False
+    mute: bool = False
+    fx: bool = False
+    clips: list[Clip] = Field(max_length=64)
+
+
+class Mix(Record):
+    title: Name
+    seconds: Literal[15,30,60]
+    tracks: list[Track] = Field(min_length=1, max_length=12)
+    duck: float = Field(ge=0, le=24, default=8)
+    lufs: int = Field(ge=-24, le=-10, default=-16)
+
+    @model_validator(mode="after")
+    def bounds(self):
+        clips = [c for t in self.tracks for c in t.clips]
+        if any(c.start+c.length > self.seconds*1000 for c in clips):
+            raise ValueError("Klip melewati batas / Clip exceeds timeline")
+        if sum(c.length for c in clips)>self.seconds*24000:
+            raise ValueError("Terlalu banyak lapisan / Too many layers")
+        return self
