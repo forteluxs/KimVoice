@@ -27,7 +27,7 @@ from .evaluation.runner import Evaluator
 from .evaluation.performance import Benchmark
 from .evaluation.acoustic import dnsmos, delivery, session
 from .audio_chat import AudioChat
-from .sound_context import sound_events
+from .sound_context import classifier, sound_events
 from .evaluation import phonemes
 from .transcription import Transcriber
 from .developer import Developer
@@ -127,6 +127,9 @@ def install(app, root, engine, version, providers=None):
             return vocals.review(payload["asset"],tick,payload.get("text"))
         if kind=="sing":
             return studio.vocal(payload,tick)
+        if kind=="post_assist":
+            detect = classifier(evaluation_models)
+            return studio.export(key,payload,tick,assisted=True,detect=detect)
         if kind=="post_mix":
             return studio.export(key,payload,tick)
         if kind=="release":

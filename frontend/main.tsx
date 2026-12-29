@@ -84,7 +84,7 @@ function App(){
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
   ]
   const kindNames:Record<string,string>={
-    pitch:'Vocal Editor',pitch_split:'Demucs',pitch_enhance:'Vocal Enhance',pitch_master:'Vocal Master',music:'ACE Music',music_swap:'Singing VoiceSwap',vocal:'WORLD',vocal_review:'ASR · Lyrics',sing:'AI Singing',post_mix:'Jingle Studio',
+    pitch:'Vocal Editor',pitch_split:'Demucs',pitch_enhance:'Vocal Enhance',pitch_master:'Vocal Master',music:'ACE Music',music_swap:'Singing VoiceSwap',vocal:'WORLD',vocal_review:'ASR · Lyrics',sing:'AI Singing',post_mix:'Jingle Studio',post_assist:'Mix Assist',
     clone_scan:t('Analisis referensi','Reference scan'),clone_build:t('Kloning multi-referensi','Multi-reference clone'),
     transcript:t('Transkripsi','Transcription'),tool:t('Alat audio','Audio tool'),comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
     render:t('Sintesis','Synthesis'),load:t('Muat model','Load model'),release:t('Lepas model','Unload model')
@@ -217,7 +217,7 @@ function App(){
             <button onClick={async()=>open((await api<Render>('jobs/'+j.id)).payload.project)}>{t('Salin naskah','Copy script')}</button>
             {j.kind==='render'&&<button className="primary" onClick={()=>listen(j.id)}>▶ {t('Buka hasil','Open result')}</button>}</>}
           {(j.kind==='transcript'||j.kind==='analysis')&&<button onClick={()=>openTranscript(j.parent||j.id)}>{t('Buka transkrip','Open transcript')}</button>}
-          {['post_mix','vocal','vocal_review','sing','music','music_swap'].includes(j.kind)&&<button onClick={()=>go('post')}>Jingle Studio</button>}
+          {['post_mix','post_assist','vocal','vocal_review','sing','music','music_swap'].includes(j.kind)&&<button onClick={()=>go('post')}>Jingle Studio</button>}
           {j.state==='done'&&j.kind==='tool'&&<button onClick={()=>openTool(j.id)}>{t('Buka di Studio audio','Open in Audio studio')}</button>}
           {j.state==='done'&&j.kind==='render'&&<button onClick={async()=>{
             await api('assets/render/'+j.id,{});setToolJob('');go('tools')

@@ -1,4 +1,4 @@
-import {place,track,type Mix,type Asset} from './model'
+import {fullTake,place,track,type Mix,type Asset} from './model'
 
 export type MusicMode='jingle'|'song'|'instrumental'
 export type Settings={
@@ -28,7 +28,7 @@ export function insertMusic(mix:Mix,a:Asset){
     if(tracks.length>=12)return null
     i=tracks.push(track('music'))-1
   }
-  tracks[i]={...tracks[i],clips:[place(a,0,mix.seconds*1000)]}
+  tracks[i]={...tracks[i],clips:[a.duration===mix.seconds*1000?fullTake(a):place(a,0,mix.seconds*1000)]}
   return {tracks,index:i}
 }
 

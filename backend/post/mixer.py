@@ -9,11 +9,13 @@ from scipy.signal import resample_poly
 
 from ..audio import ffmpeg
 from ..mastering import envelope
+from . import adaptive
 from .score import RATE, EQ_HZ, Mix
 
+COMPRESSOR = "acompressor=threshold=0.12:ratio=3:attack=9:release=140:makeup=1.4"
 VOCAL = ("highpass=f=85,agate=threshold=0.009:ratio=2:range=0.2,"
          "equalizer=f=3200:t=q:w=1:g=2,deesser=i=0.35:m=0.45,"
-         "acompressor=threshold=0.12:ratio=3:attack=9:release=140:makeup=1.4")
+         + COMPRESSOR)
 
 
 def segment(path, clip):
@@ -53,6 +55,8 @@ def channel(track, n, resolve, folder):
         start = clip.start*48
         bus[start:start+clip.length*48] += segment(resolve(clip.asset),clip)
     filters = [VOCAL] if track.fx else []
+    if track.compress and not track.fx:
+        filters.append(COMPRESSOR)
     filters.extend(f"equalizer=f={hz}:t=q:w=1:g={gain}" for hz, gain in zip(EQ_HZ, track.eq) if gain)
     if filters:
         sf.write(folder/"dry.wav",bus,RATE,subtype="FLOAT")
@@ -71,29 +75,68 @@ def meter(path):
     return float(stats["input_i"]),float(stats["input_tp"])
 
 
-def render(spec: Mix, resolve, folder, tick):
-    n = spec.seconds*RATE
+def active_tracks(spec):
     solo = any(t.solo for t in spec.tracks)
     active = [(i,t) for i,t in enumerate(spec.tracks) if t.clips and not t.mute and (not solo or t.solo)]
     active.sort(key=lambda item:item[1].role not in ("vo","sing"))
+    return active
+
+
+def combine(spec, active, resolve, folder, progress, observe):
+    n = spec.seconds*RATE
     mix = np.zeros((n,2),dtype="float32")
     control = np.zeros(n,dtype="float32")
     duck = None
+    for step,(i,t) in enumerate(active):
+        progress(step)
+        bus = channel(t,n,resolve,folder)
+        if t.role in ("vo","sing"):
+            np.maximum(control,np.abs(bus).max(axis=1),out=control)
+        if t.role=="music" and spec.duck:
+            if duck is None:
+                duck = 10**(-spec.duck*envelope(control,0,RATE)[0]/20)
+            bus *= duck[:,None]
+        mix += bus
+        observe(i,t,bus)
+    return mix
+
+
+def reference_profile(path, folder):
+    with sf.SoundFile(path) as stream:
+        rate = stream.samplerate
+        if len(stream) < rate or stream.channels not in (1,2):
+            raise ValueError("Gunakan referensi mono/stereo ≥1 s / Use a mono or stereo reference ≥1 s")
+        x = stream.read(rate*60, dtype="float32", always_2d=True)
+    if rate != RATE:
+        x = resample_poly(x, RATE, rate, axis=0)
+    if x.shape[1] == 1:
+        x = x.repeat(2, axis=1)
+    result = adaptive.profile(x, adaptive.bands(x))
+    excerpt = folder/"reference.wav"
+    sf.write(excerpt,x,RATE,subtype="FLOAT")
+    loud, _ = meter(excerpt)
+    if not np.isfinite(loud):
+        raise ValueError("Referensi terlalu pelan / Reference too quiet")
+    return dict(**result, lufs=loud)
+
+
+def render(spec: Mix, resolve, folder, tick, observe=None):
+    active = active_tracks(spec)
     total = len(active)+4
     with ZipFile(folder/"stems.zip","w") as stems:
-        for step,(i,t) in enumerate(active):
-            tick(step,total)
-            bus = channel(t,n,resolve,folder)
-            if t.role in ("vo","sing"):
-                np.maximum(control,np.abs(bus).max(axis=1),out=control)
-            if t.role=="music" and spec.duck:
-                if duck is None:
-                    duck = 10**(-spec.duck*envelope(control,0,RATE)[0]/20)
-                bus *= duck[:,None]
-            mix += bus
-            name = f"{i+1:02d}-{t.role}.wav"
-            write_stem(stems, folder, name, bus)
-    return finish(mix, spec.lufs, folder, tick, total)
+        def save(i,t,bus):
+            if observe:
+                observe(t,bus)
+            write_stem(stems, folder, f"{i+1:02d}-{t.role}.wav", bus)
+        mix = combine(spec, active, resolve, folder, lambda n: tick(n,total), save)
+    settings = spec.mastering
+    if not settings:
+        return finish(mix, spec.lufs, folder, tick, total)
+    tick(total-4,total)
+    ref = reference_profile(resolve(settings.reference),folder) if settings.reference else None
+    mix, info = adaptive.process(mix, settings.preset, ref)
+    report = finish(mix, spec.lufs, folder, tick, total, info)
+    return dict(**report, mastering=info)
 
 
 def write_stem(stems, folder, name, bus):
@@ -102,22 +145,40 @@ def write_stem(stems, folder, name, bus):
     (folder/name).unlink()
 
 
-def finish(mix, lufs, folder, tick, total):
-    tick(total-4,total)
-    path = folder/"master.wav"
+def normalize(mix, lufs, path, progress, info=None):
     sf.write(path,mix,RATE,subtype="FLOAT")
     loud,peak = meter(path)
     if not np.isfinite([loud,peak]).all():
         raise ValueError("Mix hening. Periksa solo dan mute / Silent mix. Check solo and mute")
-    # Static gain preserves the arrangement and avoids pumping on short ads.
-    gain = min(lufs-loud,-1.6-peak)
+    cap = adaptive.CEILING
+    # Limit the amount of peak reduction even when the target is unreachable.
+    gain = min(lufs-loud, cap-peak+(4 if info is not None else 0))
     mix *= 10**(gain/20)
-    sf.write(path,mix,RATE,subtype="PCM_24")
-    tick(total-3,total)
-    loud,peak = meter(path)
+    if info is not None:
+        info["limiter"] = adaptive.limit(mix)
+    progress()
+    for attempt in range(3):
+        sf.write(path,mix,RATE,subtype="PCM_24")
+        loud,peak = meter(path)
+        if not np.isfinite([loud,peak]).all():
+            raise ValueError("Level tidak valid / Invalid master level")
+        if info is None or (peak <= cap and (abs(loud-lufs) <= .15 or attempt or peak >= cap-.05)):
+            break
+        trim = min(lufs-loud, cap-peak-.05)
+        mix *= 10**(trim/20)
+    else:
+        raise ValueError("Turunkan target LUFS / Lower LUFS target")
+    return dict(lufs=loud,true_peak=peak,rms=round(float(10*np.log10(np.mean(mix**2))),2),
+                limited=loud<lufs-.5,hot_end=bool(np.max(np.abs(mix[-48:]))>.02))
+
+
+def finish(mix, lufs, folder, tick, total, info=None):
+    if info is None:
+        tick(total-4,total)
+    path = folder/"master.wav"
+    report = normalize(mix, lufs, path, lambda: tick(total-3,total), info)
     for i,(ext,args) in enumerate([("mp3",["-b:a","256k"]),("flac",[])]):
         tick(total-2+i,total)
         ffmpeg("-i",path,*args,folder/("master."+ext))
     tick(total,total)
-    return dict(lufs=loud,true_peak=peak,rms=round(float(10*np.log10(np.mean(mix**2))),2),
-                limited=loud<lufs-.5,hot_end=bool(np.max(np.abs(mix[-48:]))>.02))
+    return report

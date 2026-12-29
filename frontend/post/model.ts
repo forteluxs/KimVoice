@@ -4,13 +4,14 @@ export type Score={notes:Note[],bpm:number,voice:string|null,language:string,vib
 export type Clip={asset:string,start:number,offset:number,length:number,attack:number,release:number,loop:boolean}
 export type Role='vo'|'sing'|'music'|'sfx'
 export type Point={ms:number,db:number}
-export type Track={eq?:number[],automation?:Point[],role:Role,gain:number,pan:number,fx:boolean,mute:boolean,solo:boolean,clips:Clip[]}
-export type Mix={title:string,seconds:number,tracks:Track[],duck:number,lufs:number}
+export type Track={compress?:boolean,eq?:number[],automation?:Point[],role:Role,gain:number,pan:number,fx:boolean,mute:boolean,solo:boolean,clips:Clip[]}
+export type Mix={mastering?:{preset:string,reference?:string|null}|null,title:string,seconds:number,tracks:Track[],duck:number,lufs:number}
 export type Draft={mix:Mix,score:Score}
 export const roles:Role[]=['sing','vo','music','sfx']
 export const track=(role:Role):Track=>({role,gain:role==='music'?-8:0,pan:0,fx:false,mute:false,solo:false,clips:[]})
+export const jingleMaster={preset:'Warm',lufs:-16} as const
 export const initial:Draft={
-  mix:{title:'Nada Kita',seconds:15,tracks:roles.map(track),duck:8,lufs:-16},
+  mix:{title:'Nada Kita',seconds:15,tracks:roles.map(track),duck:8,lufs:jingleMaster.lufs,mastering:{preset:jingleMaster.preset}},
   score:{notes:['Na','da','ki','ta'].map((lyric,i)=>({lyric,midi:[57,62,60,64][i],beats:i===3?1.5:1})),
     bpm:120,voice:null,language:'id',vibrato:24}}
 export const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n))
@@ -23,6 +24,10 @@ export function fit(c:Clip,ms:number,source:number){
 }
 export function place(a:Asset,start:number,ms:number,loop=false):Clip{
   return fit({asset:a.id,start,offset:0,length:loop?ms:a.duration,attack:5,release:loop?500:15,loop},ms,a.duration)
+}
+// A complete stereo take already includes its own attack and ending.
+export function fullTake(a:Asset):Clip{
+  return {...place(a,0,a.duration),attack:0,release:0}
 }
 export function split(c:Clip,at:number,source:number):Clip[]{
   const first=at-c.start

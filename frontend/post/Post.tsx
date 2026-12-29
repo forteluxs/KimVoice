@@ -1,13 +1,15 @@
 import {useEffect,useRef,useState} from 'react'
 import type {Job,Translate,Voice} from '../model'
 import {api,media} from '../api'
-import {initial,place,type Asset,type Draft,type Mix} from './model'
+import {initial,jingleMaster,place,type Asset,type Draft,type Mix} from './model'
 import {JobProgress} from './JobProgress'
 import {masterTake} from './song'
 import {Music} from './Music'
 import {insertMusic} from './music'
 import {Singer} from './Singer'
 import {Timeline} from './Timeline'
+import {Mastering} from './Mastering'
+import {Advice,type AdviceReport} from './Advice'
 import {Master,type Report} from './Master'
 import {preview} from './preview'
 import {fitsTimeline,type MixerConfig} from './automation'
@@ -30,17 +32,17 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
   const [playing,play]=useState(false),ctx=useRef<AudioContext|null>(null)
   const [error,warn]=useState(''),[pending,wait]=useState(false)
   const [unavailable,offline]=useState(false)
-  const [master,show]=useState<{id:string,report:Report,payload:Mix}>()
+  const [master,show]=useState<{id:string,report:Report|AdviceReport,payload:Mix}>()
   const [target,view]=useState('')
   const [legacy,showLegacy]=useState(false)
   const [ticket,trackJob]=useState(()=>sessionStorage.getItem('music.pending')||'')
   const completion=jobs.find(j=>j.id===ticket&&['done','failed','cancelled'].includes(j.state))
-  const recent=jobs.filter(j=>['sing','vocal','vocal_review','post_mix','music','music_swap'].includes(j.kind))
+  const recent=jobs.filter(j=>['sing','vocal','vocal_review','post_mix','post_assist','music','music_swap'].includes(j.kind))
   const done=recent.filter(j=>j.state==='done')
   const finished=jobs.filter(j=>j.state==='done'&&
     ['sing','vocal','music','music_swap','pitch','pitch_split','pitch_enhance','render'].includes(j.kind)
   ).map(j=>j.id).join(',')
-  const exports=done.filter(j=>j.kind==='post_mix')
+  const exports=done.filter(j=>j.kind==='post_mix'||j.kind==='post_assist')
   const id=target||exports[0]?.id
   const active=recent.find(j=>['running','queued','stopping'].includes(j.state))
   const asset=assets.find(a=>a.id===picked)??assets[0]
@@ -55,6 +57,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
     return ()=>{current=false}
   },[finished,imports])
   useEffect(()=>{
+    show(undefined)
     if(!id)return
     let current=true
     api<{result:Report,payload:Mix}>('jobs/'+id).then(j=>{
@@ -120,6 +123,27 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
     select([index,lane.clips.length])
     change({tracks:mix.tracks.map((tr,k)=>k===index?{...tr,clips:[...tr.clips,clip]}:tr)})
   }
+  function exportMix(spec:Mix,assist=false){
+    return run(async()=>{
+      stop()
+      const payload=config?.presets?spec:{...spec,mastering:undefined}
+      await api(assist?'post/assist':'post/mix',payload)
+      view('')
+    })
+  }
+  function masterControls(source:Asset){
+    const plain=masterTake(source,mix.lufs)
+    if(!plain)return null
+    const warm=config?.presets?.includes(jingleMaster.preset)&&masterTake(source,jingleMaster.lufs,jingleMaster.preset)
+    return <div className="row" key={source.id}>
+      {warm&&<button className="primary" disabled={busy}
+        title={t('Hanya aset ini, tanpa trek lain atau referensi','Only this asset, without other tracks or reference audio')}
+        onClick={()=>exportMix(warm)}>Master {jingleMaster.preset} · {warm.lufs} LUFS</button>}
+      <button disabled={busy}
+        title={t('Hanya aset ini, tanpa trek lain, efek, atau preset','Only this asset, without other tracks, effects or presets')}
+        onClick={()=>exportMix(plain)}>{t('Ekspor aset · volume saja','Export asset · gain only')} · {plain.lufs} LUFS</button>
+    </div>
+  }
   async function upload(file:File){
     const a=await importAsset(file)
     list(rows=>[a,...rows.filter(row=>row.id!==a.id)]);pick(a.id)
@@ -158,14 +182,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
     </div>
     {recovery}
     {h.saving&&<small className="jpSaving" role="status">{t('Menyimpan perubahan…','Saving changes…')}</small>}
-    <Music {...{voices,t,assets,asset,jobs,busy,pick}} seconds={mix.seconds} submit={submitMusic} lufs={mix.lufs}
-      master={a=>void run(async()=>{
-        const isolated=masterTake(a,mix.lufs)
-        if(!isolated)return
-        stop()
-        await api('post/mix',isolated)
-        view('')
-      })}/>
+    <Music {...{voices,t,assets,asset,jobs,busy,pick}} seconds={mix.seconds} submit={submitMusic} masterControls={masterControls}/>
     {active&&<JobProgress job={active} t={t}/>}
     {(error||recent[0]?.error)&&<p role="alert">{error||recent[0].error}</p>}
     <div className="jpBox" ref={timeline} style={{scrollMarginTop:80}}
@@ -187,6 +204,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
           {!assets.length&&<option>—</option>}
           {assets.map(a=><option key={a.id} value={a.id}>{a.name} · {(a.duration/1000).toFixed(2)} s {a.bpm?' · ~'+a.bpm+' BPM':''}</option>)}</select></label>
         {asset&&<audio controls preload="none" src={media(asset.id)}/>}
+        {asset&&masterControls(asset)}
         {asset?.score&&<button onClick={()=>{edit({mix,score:asset.score!});showLegacy(true)}}>{t('Buka nada','Load notes')}</button>}
         <button className="primary" disabled={!asset||!mix.tracks[selected[0]]||pending} onClick={()=>add(asset)}>＋ {t('Ke trek','To track')} {selected[0]+1}</button>
       </div>
@@ -194,20 +212,23 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
         <button className="primary" onClick={audition}>{playing?'Ⅱ':'▶'} {t('Pratinjau','Preview')}</button>
         <output>{(position/1000).toFixed(2)} s</output>
         <input className="grow" aria-label={t('Kursor','Playhead')} type="range" min="0" max={ms} value={position} onChange={e=>{stop();seek(+e.target.value)}}/>
-        <small>{t('Vocal FX, ducking & mastering saat ekspor','Vocal FX, ducking & mastering on export')}</small>
+        <small>{t('FX, compressor, ducking & mastering saat ekspor','FX, compressor, ducking & mastering on export')}</small>
       </div>
       <Timeline meters={meters.current} seek={n=>{stop();seek(n)}} {...{config,mix,assets,position,selected,select,change,t}}/>
+      {config?.presets?.length&&<Mastering {...{mix,assets,change,t}} presets={config.presets}/>}
       <div className="row">
         <label>Ducking · {mix.duck} dB<input type="range" min={0} max={24} value={mix.duck} onChange={e=>change({duck:+e.target.value})}/></label>
         <label>Master · {mix.lufs} LUFS<input type="range" min={-24} max={-10} value={mix.lufs} onChange={e=>change({lufs:+e.target.value})}/></label>
-        <button className="primary" disabled={busy||!mix.title.trim()||!mix.tracks.some(tr=>tr.clips.length)} onClick={()=>run(async()=>{
-          stop();await api('post/mix',mix);view('')
-        })}>{t('Ekspor mix & stem','Export mix & stems')} ↗</button>
+        <button className="primary" disabled={busy||!mix.title.trim()||!mix.tracks.some(tr=>tr.clips.length)} onClick={()=>exportMix(mix)}>{t('Ekspor mix & stem','Export mix & stems')} ↗</button>
+        {config?.assist&&<button disabled={busy||!mix.title.trim()||!mix.tracks.some(tr=>tr.clips.length)}
+          onClick={()=>exportMix(mix,true)}>Mix Assist · A/B</button>}
         {exports.length>0&&<select aria-label={t('Riwayat ekspor','Export history')} value={id} onChange={e=>view(e.target.value)}>
-          {exports.map(j=><option value={j.id} key={j.id}>{j.title} · {j.id.slice(0,8)}</option>)}</select>}
+          {exports.map(j=><option value={j.id} key={j.id}>{j.kind==="post_assist"?"A/B · ":""}{j.title} · {j.id.slice(0,8)}</option>)}</select>}
         {master&&<button onClick={()=>edit({mix:master.payload,score})}>{t('Muat mix','Load mix')}</button>}
       </div>
     </div>
+    {master&&'suggested' in master.report&&<Advice report={master.report} original={master.payload} t={t}
+      apply={()=>{if('suggested' in master.report)edit({mix:master.report.suggested,score})}}/>}
     {master&&<Master key={master.id} id={master.id} report={master.report} t={t}/>}
     <details className="jpLegacy" open={legacy} onToggle={e=>showLegacy(e.currentTarget.open)}>
       <summary>{t('Proyek lama · Editor nada dan loop','Legacy projects · Note editor and loops')}</summary>

@@ -78,10 +78,17 @@ class Track(Record):
     solo: bool = False
     mute: bool = False
     fx: bool = False
+    compress: bool = False
     clips: list[Clip] = Field(max_length=64)
 
 
+class Mastering(Record):
+    preset: Literal["Natural","Warm","Punchy","Commercial"] = "Natural"
+    reference: Key | None = None
+
+
 class Mix(Record):
+    mastering: Mastering | None = None
     title: Name
     seconds: Literal[15,30,60]
     tracks: list[Track] = Field(min_length=1, max_length=12)

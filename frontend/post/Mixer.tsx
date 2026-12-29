@@ -52,6 +52,8 @@ export function Mixer({mix,labels,active,select,position,replace,t,config,meters
             onChange={e=>replace(active,{eq:hz.map((_,j)=>i===j?+e.target.value:lane.eq?.[j]??0)})}/></label>)}
         <button disabled={!lane.eq?.some(Boolean)} onClick={()=>replace(active,{eq:hz.map(()=>0)})}>Reset EQ</button>
         <button aria-pressed={lane.fx} title="Gate · EQ · De-esser · Compressor" onClick={()=>replace(active,{fx:!lane.fx})}>Vocal FX</button>
+        {config.assist&&<button disabled={lane.fx} aria-pressed={lane.fx||!!lane.compress}
+          onClick={()=>replace(active,{compress:!lane.compress})}>{t('Kompresi','Compression')}</button>}
       </div>
       <div className="row"><strong>{t('Otomasi volume','Volume automation')}</strong>
         <output>{(position/1000).toFixed(3)} s · {value.toFixed(1)} dB</output>

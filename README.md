@@ -116,7 +116,7 @@ See the [ACE Music guide](docs/P16.md) for setup, model terms and experimental *
 
 In **Jingle Studio → Songwriter**, preview a local English or Indonesian lyric template using a title and the timeline length. Replace the lyrics explicitly, edit the section labels and save up to 20 browser presets for genre, mood, tempo, singer and vocal direction. **Check text** shows the combined prompt. Estimated CPU time excludes queueing, cache hits and retries.
 
-From a take, choose **Singing VoiceSwap** to isolate vocals and select an authorized voice. **Master this take** exports an independent 15, 30 or 60 second take at the timeline LUFS target. It keeps the current mix intact.
+From a full 15, 30 or 60 second ACE take, choose **Master Warm · -16 LUFS** to export the stereo source independently. New jingles start with Warm at −16 LUFS. Saved mixes keep their settings. VoiceSwap and pitch editing are optional. Use **Export asset · gain only** for a comparison without adaptive processing.
 
 Open **Motion Studio** from an original take. Enable **Karaoke**, adjust line starts against the recording, delete unsung cues and download LRC or export MP4. Highlighting advances uniformly inside each line. The local Flash adapter currently has no audio continuation or masked regeneration controls. See [P18](docs/P18.md).
 
@@ -136,6 +136,8 @@ Open **Menu → Vocal Editor** to work on a **0.5–60 second** clip. Each split
 Pitch editing requires a separately installed Synkopa CLI. Set `KIMVOICE_SYNKOPA_CLI` to its absolute executable path before starting KimVoice. Demucs handles isolation and OpenVoice V2 handles conversion. Keep the original mix and first isolated vocal so the editor can reconstruct the backing. Listen for vocal bleed before publishing. [Setup, controls and limitations](docs/P19.md).
 
 ## Audio post-production
+
+**[Mix Assist & adaptive mastering](docs/P23.md)** · Compare the original and suggested mixes at matched playback loudness. Choose Natural, Warm, Punchy or Commercial and optionally guide the tonal balance, dynamics and stereo width with a local reference. Check the measured lead level against the target before loading the suggestion.
 
 **[Multitrack Mixer](docs/P22.md)** · In **Jingle Studio → Mixer ↓**, balance up to 12 tracks, watch preview peaks, adjust three EQ bands per track and draw volume automation. Export the mix and individual stems.
 

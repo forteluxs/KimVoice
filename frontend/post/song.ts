@@ -1,5 +1,5 @@
 import type {Settings} from './music'
-import {place,track,type Mix,type Asset} from './model'
+import {fullTake,track,type Mix,type Asset} from './model'
 import timings from './render-times.json'
 
 export type Preset=Pick<Settings,'style'|'bpm'|'mood'|'vocal'|'direction'>
@@ -44,10 +44,10 @@ export function draft(topic:string,language:Settings['language'],seconds:number)
 }
 
 // Master the selected take on its own. Never modify the open project or loop vocals.
-export function masterTake(a:Asset,lufs:number):Mix|null{
+export function masterTake(a:Asset,lufs:number,preset?:string):Mix|null{
   const seconds=[15,30,60].find(n=>n*1000===a.duration)
   if(!seconds)return null
-  return {title:a.name.slice(0,150),seconds,lufs,duck:0,tracks:[
-    {...track('music'),gain:0,clips:[place(a,0,a.duration)]}
+  return {title:a.name.slice(0,150),seconds,lufs,duck:0,mastering:preset?{preset}:undefined,tracks:[
+    {...track('music'),gain:0,clips:[fullTake(a)]}
   ]}
 }

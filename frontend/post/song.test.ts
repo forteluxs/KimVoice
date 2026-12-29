@@ -1,4 +1,5 @@
 import {it,expect} from 'vitest'
+import {initial,jingleMaster} from './model'
 import {defaults,request} from './music'
 import {draft,renderSeconds,masterTake,savePreset} from './song'
 import {fraction,lrc,lyricLines} from '../motion/karaoke'
@@ -33,10 +34,25 @@ it('estimates one preview and all requested takes',()=>{
 it('masters a whole take at unity without filling a short preview with silence',()=>{
   const a={name:'song',duration:15000,id:'take'}
   expect(masterTake({...a,duration:5000},-16)).toBeNull()
-  expect(masterTake(a,-14)).toMatchObject({seconds:15,lufs:-14,tracks:[{gain:0,clips:[{asset:'take',length:15000,loop:false}]}]})
+  expect(masterTake(a,-14)).toMatchObject({seconds:15,lufs:-14,duck:0,tracks:[{gain:0,fx:false,pan:0,clips:[{asset:'take',length:15000,loop:false,attack:0,release:0}]}]})
 })
 it('uses edited cues for karaoke and LRC timestamps, including minute rollover',()=>{
   expect(lrc([{start:59.999,text:'a\nb'}])).toBe('[01:00.00]a b\n')
   expect(fraction(1,3,2)).toBe(.5)
   expect(fraction(1,3,4)).toBe(1)
+})
+
+it('defaults new jingles and independent full ACE takes to Warm at -16 LUFS',()=>{
+  expect(initial.mix).toMatchObject({mastering:{preset:'Warm'},lufs:-16})
+  for(const seconds of [15,30,60]){
+    const a={name:'ACE',duration:seconds*1000,id:'original'}
+    const warm=masterTake(a,jingleMaster.lufs,jingleMaster.preset)!
+    expect(warm.mastering).toEqual({preset:'Warm'})
+    expect(warm.lufs).toBe(-16)
+    expect(warm.duck).toBe(0)
+    expect(warm.tracks).toHaveLength(1)
+    expect(warm.tracks[0]).toMatchObject({role:'music',fx:false,gain:0,pan:0,
+      clips:[{asset:'original',length:a.duration,start:0,offset:0,loop:false,attack:0,release:0}]})
+    expect(masterTake(a,-14)?.mastering).toBeUndefined()
+  }
 })

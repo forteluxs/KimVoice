@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse
 
 from ..domain import Key
 from ..http_limits import FILE_LIMIT
+from .adaptive import STYLES
 from .score import Mix, Song, EQ_HZ, EQ_LIMIT, MAX_POINTS, MIN_TRIM, MAX_TRIM
 
 
@@ -13,7 +14,7 @@ def routes(studio, queue, get):
 
     @api.get("/mixer")
     def mixer():
-        return dict(hz=EQ_HZ, eqLimit=EQ_LIMIT, maxPoints=MAX_POINTS, minimum=MIN_TRIM, maximum=MAX_TRIM)
+        return dict(presets=list(STYLES), assist=True, hz=EQ_HZ, eqLimit=EQ_LIMIT, maxPoints=MAX_POINTS, minimum=MIN_TRIM, maximum=MAX_TRIM)
 
     @api.get("/assets")
     def assets():
@@ -42,11 +43,23 @@ def routes(studio, queue, get):
     def mix(spec: Mix):
         return queue.submit("post_mix",spec.title,spec.model_dump())
 
+    @api.post("/assist")
+    def assisted(spec: Mix):
+        return queue.submit("post_assist",spec.title,spec.model_dump())
+
+    @api.get("/comparisons/{key}")
+    def comparison(key: Key):
+        job = get("job",key)
+        path = studio.root/f"{key}.before.wav"
+        if job["kind"]!="post_assist" or job["state"]!="done" or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path,media_type="audio/wav")
+
     @api.get("/exports/{key}.{ext}")
     def export(key: Key, ext: Literal["wav","mp3","flac","zip"]):
         job = get("job",key)
         path = studio.root/f"{key}.{ext}"
-        if job["kind"] not in ("post_mix", "pitch_master") or job["state"]!="done" or not path.is_file():
+        if job["kind"] not in ("post_mix", "post_assist", "pitch_master") or job["state"]!="done" or not path.is_file():
             raise HTTPException(404)
         return FileResponse(path,filename=f"jingle-{key[:8]}.{ext}")
 

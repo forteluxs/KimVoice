@@ -51,3 +51,10 @@ it('does not discard a damaged draft on quota failure',()=>{
   expect(()=>writeDraft(store,'bad',initial,true)).toThrow()
   expect(store.getItem(key)).toBe('bad')
 })
+
+it('keeps existing project targets, references and legacy static mastering',()=>{
+  for(const mastering of [undefined,null,{preset:'Punchy',reference:'saved'}]){
+    const draft={...initial,mix:{...initial.mix,lufs:-13,mastering}}
+    expect(openDraft(JSON.stringify(draft)).draft.mix).toEqual(draft.mix)
+  }
+})

@@ -1,24 +1,24 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useState,type ReactNode} from 'react'
 import {api,media} from '../api'
 import type {Job,Translate,Voice} from '../model'
 import type {Asset} from './model'
 import {defaults,musicHistory,request,type MusicMode,type Settings} from './music'
 
 import {SongTools} from './SongTools'
-import {renderSeconds,masterTake} from './song'
+import {renderSeconds} from './song'
 import {duration} from './progress'
 
 type Capability={flash:boolean,swap:boolean,isolation:boolean}
 type Result={best:string,reading?:string,takes?:{id:string,seed:number,cached:boolean,attempt?:number,steps?:number,previous_error?:string,
   quality:{score:number,rms:number,quiet:number,clipped:number}}[],metrics?:{pitch_error:number|null}}
-type Props={master:(a:Asset)=>void,lufs:number,t:Translate,voices:Voice[],seconds:number,assets:Asset[],asset?:Asset,busy:boolean,jobs:Job[],
+type Props={masterControls:(a:Asset)=>ReactNode,t:Translate,voices:Voice[],seconds:number,assets:Asset[],asset?:Asset,busy:boolean,jobs:Job[],
   submit:(route:string,body:unknown,auto:boolean)=>Promise<void>,pick:(id:string)=>void}
 const key='kimvoice.music.v1'
 function saved():Settings{
   try{return {...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{return defaults}
 }
 
-export function Music({master,lufs,t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Props){
+export function Music({masterControls,t,voices,seconds,assets,asset,busy,jobs,submit,pick}:Props){
   const [cap,setCap]=useState<Capability>()
   const [s,set]=useState(saved)
   const [error,warn]=useState('')
@@ -138,8 +138,7 @@ export function Music({master,lufs,t,voices,seconds,assets,asset,busy,jobs,submi
         <button onClick={()=>pick(row.id)}>{t('Pilih aset','Select asset')}</button>
         {!swap&&<a href="#motion" onClick={()=>sessionStorage.setItem('motion.take',JSON.stringify({job:id,take:row.id}))}>Motion Studio →</a>}
         {!swap&&<button disabled={busy||!assets.some(a=>a.id===row.id)} onClick={()=>{pick(row.id);swapMode(true);choose('')}}>Singing VoiceSwap →</button>}
-        {assets.filter(a=>a.id===row.id&&masterTake(a,lufs)).map(a=><button disabled={busy} key={a.id}
-          onClick={()=>master(a)}>{t('Master take ini','Master this take')} · {lufs} LUFS</button>)}
+        {assets.filter(a=>a.id===row.id).map(masterControls)}
         <a download href={media(row.id)}>WAV ↓</a>
       </div>)}
       {result.metrics&&<small>{t('Deviasi nada median','Median pitch deviation')} · {result.metrics.pitch_error??'—'} st</small>}

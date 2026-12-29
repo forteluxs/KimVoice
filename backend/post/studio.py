@@ -9,6 +9,7 @@ from ..publication import begin_publication
 from ..domain import Project, Scene, uid
 from .assets import import_audio, instrumental
 from .mixer import render
+from .assistant import assist
 from .score import Mix, RATE, Song
 from .singing import sing
 
@@ -83,20 +84,26 @@ class Studio:
             sf.write(path,np.column_stack((y,y)),RATE,subtype="FLOAT")
             return self.save(path,text,score.bpm,payload)
 
-    def export(self, key, payload, tick):
+    def export(self, key, payload, tick, *, assisted=False, detect=None):
         spec = Mix(**payload)
         with TemporaryDirectory(dir=self.root) as tmp:
             folder = Path(tmp)
-            report = render(spec,self.source,folder,tick)
-            self.publish(key, folder)
+            if assisted:
+                report = assist(spec,self.source,folder,tick,detect)
+            else:
+                report = render(spec,self.source,folder,tick)
+            self.publish(key, folder, comparison=assisted)
             return report
 
-    def publish(self, key, folder):
+    def publish(self, key, folder, *, comparison=False):
         begin_publication()
         published = []
         try:
-            for name in ("master.wav", "master.mp3", "master.flac", "stems.zip"):
-                dest = self.root/f"{key}{Path(name).suffix}"
+            files = {"wav":"master.wav","mp3":"master.mp3","flac":"master.flac","zip":"stems.zip"}
+            if comparison:
+                files["before.wav"] = "before.wav"
+            for suffix,name in files.items():
+                dest = self.root/f"{key}.{suffix}"
                 # Temp folder and exports share a filesystem. Never overwrite a prior export.
                 dest.hardlink_to(folder/name)
                 published.append(dest)

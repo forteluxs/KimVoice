@@ -37,10 +37,10 @@ class PublicationTests(TestCase):
                 if not publish_first and i == (4 if kind == "pitch_enhance" else total):
                     barrier()
 
-            if kind == "post_mix":
+            if kind in ("post_mix","post_assist"):
                 clip = dict(asset=self.asset, start=0, length=1000)
                 mix = dict(title="test", seconds=15, tracks=[dict(role="sing", clips=[clip])])
-                result = self.studio.export(key, mix, checkpoint)
+                result = self.studio.export(key, mix, checkpoint, assisted=kind=="post_assist")
             else:
                 result = process(self.studio, self.root/"unused", dict(asset=self.asset, presence=1), checkpoint)
             if publish_first:
@@ -62,13 +62,17 @@ class PublicationTests(TestCase):
                 self.assertEqual(job["progress"], job["total"])
             self.assertTrue(self.studio.source(self.asset).is_file())
             self.assertEqual(len(self.db.items("post_asset")), 1+int(publish_first and kind=="pitch_enhance"))
-            self.assertEqual(len(list(self.root.glob(key+".*"))), 4 if publish_first and kind=="post_mix" else 0)
+            self.assertEqual(len(list(self.root.glob(key+".*"))), {"post_mix":4,"post_assist":5}.get(kind,0) if publish_first else 0)
         finally:
             resume.set()
             queue.close()
 
     def test_cancel_before_asset(self):
         self.race("pitch_enhance", False)
+
+    def test_assist_publication(self):
+        self.race("post_assist", False)
+        self.race("post_assist", True)
 
     def test_cancel_before_export(self):
         self.race("post_mix", False)

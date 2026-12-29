@@ -9,9 +9,10 @@ const finite=Number.isFinite
 // Check the shape before rendering. In-progress drafts may still have blank lyrics or titles.
 export function validDraft(value:unknown):value is Draft{
   const {mix,score}=(value??{}) as Draft
-  return !!mix&&typeof mix.title==='string'&&[15,30,60].includes(mix.seconds)&&
+  return !!mix&&(mix.mastering==null||typeof mix.mastering.preset==='string'&&
+    (mix.mastering.reference==null||typeof mix.mastering.reference==='string'))&&typeof mix.title==='string'&&[15,30,60].includes(mix.seconds)&&
     finite(mix.duck)&&finite(mix.lufs)&&Array.isArray(mix.tracks)&&mix.tracks.length>0&&mix.tracks.length<=12&&
-    mix.tracks.every(tr=>tr&&roles.includes(tr.role)&&finite(tr.gain)&&finite(tr.pan)&&
+    mix.tracks.every(tr=>tr&&(tr.compress===undefined||typeof tr.compress==="boolean")&&roles.includes(tr.role)&&finite(tr.gain)&&finite(tr.pan)&&
       (tr.eq===undefined||Array.isArray(tr.eq)&&tr.eq.length===3&&tr.eq.every(finite))&&
       (tr.automation===undefined||Array.isArray(tr.automation)&&tr.automation.every(p=>p&&finite(p.ms)&&finite(p.db)))&&
       Array.isArray(tr.clips)&&tr.clips.every(c=>c&&typeof c.asset==='string'&&

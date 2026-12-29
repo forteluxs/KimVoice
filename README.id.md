@@ -125,7 +125,7 @@ Lihat [panduan ACE Music](docs/P16.md) untuk pemasangan, ketentuan model, dan Si
 
 **Jingle Studio → Penulis lagu** menyediakan templat lirik lokal Indonesia dan Inggris, struktur lagu, arahan vokal, 20 preset pribadi di browser, serta estimasi waktu CPU. Pilih **Ganti lirik dengan draf** untuk menerapkan templat. Cek hasil lewat **Cek teks**.
 
-Dari hasil musik, pilih **Singing VoiceSwap** untuk memisahkan vokal dan memilih profil berizin. **Master take ini** mengekspor take 15, 30 atau 60 detik sesuai target LUFS tanpa mengubah timeline.
+Pilih **Master Warm · -16 LUFS** untuk mengekspor langsung take stereo ACE berdurasi 15, 30, atau 60 detik. Jingle baru memakai Warm pada −16 LUFS. Pengaturan proyek lama tetap berlaku. VoiceSwap dan koreksi nada bersifat opsional. Pilih **Ekspor aset · volume saja** untuk membandingkan hasil tanpa pemrosesan adaptif.
 
 Buka **Motion Studio** dari take asli, aktifkan **Karaoke**, koreksi waktu setiap baris dan hapus bagian yang tidak dinyanyikan sebelum mengunduh LRC atau mengekspor MP4. Sorotan bergerak merata di setiap baris. ACE Flash lokal belum mendukung perpanjangan audio atau regenerasi sebagian. Lihat [P18](docs/P18.md).
 
