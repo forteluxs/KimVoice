@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import soundfile as sf
 
+from ..publication import begin_publication
 from ..domain import Project, Scene, uid
 from .assets import import_audio, instrumental
 from .mixer import render
@@ -35,7 +36,7 @@ class Studio:
         except KeyError:
             return None
 
-    def save(self, path, name, bpm, score=None, quality=None, *, split_from=None, backing=None):
+    def save(self, path, name, bpm, score=None, quality=None, *, split_from=None, backing=None, intermediate=False):
         key = uid()
         data = dict(name=name,duration=round(sf.info(path).duration*1000),bpm=bpm,score=score)
         if split_from:
@@ -45,6 +46,8 @@ class Studio:
         if quality is not None:
             data["quality"] = quality
         dest = self.root/f"{key}.wav"
+        if not intermediate:
+            begin_publication()
         path.replace(dest)
         try:
             self.db.put("post_asset",key,data)
@@ -89,6 +92,7 @@ class Studio:
             return report
 
     def publish(self, key, folder):
+        begin_publication()
         published = []
         try:
             for name in ("master.wav", "master.mp3", "master.flac", "stems.zip"):

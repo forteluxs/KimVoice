@@ -8,6 +8,7 @@ from time import monotonic
 from typing import Protocol
 
 from .domain import uid
+from .publication import publication_scope
 
 
 class JobStore(Protocol):
@@ -19,7 +20,7 @@ class JobStore(Protocol):
 
 CANCELLABLE_RESULTS = frozenset({
     "render", "transcript", "analysis", "evaluation", "clone_scan",
-    "sing", "vocal", "vocal_review", "post_mix", "music", "music_swap", "pitch", "pitch_master", "pitch_split",
+    "sing", "vocal", "vocal_review", "post_mix", "music", "music_swap", "pitch", "pitch_master", "pitch_split", "pitch_enhance",
 })
 
 
@@ -34,6 +35,7 @@ class Queue:
         self.lock, self.wake, self.stop = RLock(), Event(), Event()
         self.thread = Thread(target=self.run,daemon=True)
         self.version = 0
+        self.publishing = None
 
     def start(self):
         for job in self.repo.job_summaries():
@@ -80,6 +82,8 @@ class Queue:
             if (job["kind"] in CANCELLABLE_RESULTS and job["state"]=="stopping"
                     and changes.get("state") in ("done","failed")):
                 changes = {"state":"cancelled"}
+            if changes.get("state") == "done":
+                changes["progress"] = changes.get("total", job["total"])
             revision = job.pop("revision")
             del job["id"]
             self.repo.put("job",key,job|changes,revision)
@@ -87,10 +91,18 @@ class Queue:
                 self.on_terminal(dict(event_id=uid(),job_id=key,kind=job["kind"],status=changes["state"]))
             self.version += 1
 
+    def begin_publication(self, key):
+        # Serialize the decision with cancel(), without holding the queue lock
+        # across file writes or SQLite operations in the publisher.
+        with self.lock:
+            if self.repo.get("job", key)["state"] == "stopping" or self.stop.is_set():
+                raise Cancelled()
+            self.publishing = key
+
     def cancel(self, key):
         with self.lock:
             state = self.repo.get("job",key)["state"]
-            if state in ("queued","running"):
+            if key != self.publishing and state in ("queued","running"):
                 self.update(key,state="cancelled" if state=="queued" else "stopping")
 
     def tick(self, key, completed, total):
@@ -120,7 +132,8 @@ class Queue:
             key = job["id"]
             start = monotonic()
             try:
-                result = self.execute(job["kind"],key,job["payload"],lambda n,t:self.tick(key,n,t))
+                with publication_scope(lambda: self.begin_publication(key)):
+                    result = self.execute(job["kind"],key,job["payload"],lambda n,t:self.tick(key,n,t))
                 self.update(key,state="done",result=result,elapsed_ms=round(1000*(monotonic()-start)))
             except Cancelled:
                 with self.lock:
@@ -135,3 +148,6 @@ class Queue:
                 if type(e) is ValueError and Path(origin.filename).is_relative_to(Path(__file__).parent):
                     message = str(e)[:500]
                 self.update(key,state="failed",error=message)
+            finally:
+                with self.lock:
+                    self.publishing = None

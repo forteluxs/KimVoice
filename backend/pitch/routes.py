@@ -1,15 +1,23 @@
 from fastapi import APIRouter, HTTPException
 from .service import PitchRequest
+from .enhance import Enhance
 from .production import Source, Master
 
 
-def routes(engine, queue, swap_available, isolation_available):
+def routes(engine, queue, swap_available, isolation_available, noise_available):
     api = APIRouter(prefix="/pitch")
 
     @api.get("")
     def status():
         return {"available": engine.available(), "expression": True, "reference": True,
-                "production": dict(swap=swap_available(), isolation=isolation_available())}
+                "production": dict(swap=swap_available(), isolation=isolation_available(),
+                                   enhance=True, rnnoise=noise_available())}
+
+    @api.post("/enhance")
+    def enhance(spec: Enhance):
+        if spec.denoise and not noise_available():
+            raise HTTPException(503, "RNNoise · bash setup-enhance.sh")
+        return queue.submit("pitch_enhance", "Vocal Editor · Enhance", spec.model_dump())
 
     @api.post("/split")
     def split(spec: Source):

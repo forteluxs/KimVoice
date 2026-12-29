@@ -2,15 +2,21 @@ export type Note={i:number,start:number,end:number,sung:number,cents:number,near
 export type Analysis={asset:string,base:string,seconds:number,detector:string,rate:number,curve:(number|null)[],notes:Note[]}
 export type Edit={shift:number,drift?:number,formant?:number}
 export type Changes=Record<number,Edit>
+export const MAX_CENTS=200,MAX_EDITS=512
 export function adjust(current:Changes,i:number,cents:number):Changes{
-  const shift=Math.round(Math.max(-200,Math.min(200,cents)))
-  return editNote(current,i,{shift})
+  return editNote(current,i,{shift:cents})
 }
 export function editNote(current:Changes,i:number,patch:Partial<Edit>):Changes{
+  return editNotes(current,[{i}],()=>patch)
+}
+export function editNotes<T extends {i:number}>(current:Changes,notes:T[],patch:(n:T)=>Partial<Edit>):Changes{
   const next={...current}
-  const value={...(current[i]??{shift:0}),...patch}
-  if(value.shift||value.drift||value.formant)next[i]=value
-  else delete next[i]
+  for(const n of notes){
+    const value={...(current[n.i]??{shift:0}),...patch(n)}
+    value.shift=Math.round(Math.max(-MAX_CENTS,Math.min(MAX_CENTS,value.shift)))
+    if(value.shift||value.drift||value.formant)next[n.i]=value
+    else delete next[n.i]
+  }
   return next
 }
 export function shifts(changes:Changes){

@@ -5,11 +5,15 @@ from fastapi.responses import FileResponse
 
 from ..domain import Key
 from ..http_limits import FILE_LIMIT
-from .score import Mix, Song
+from .score import Mix, Song, EQ_HZ, EQ_LIMIT, MAX_POINTS, MIN_TRIM, MAX_TRIM
 
 
 def routes(studio, queue, get):
     api = APIRouter(prefix="/post")
+
+    @api.get("/mixer")
+    def mixer():
+        return dict(hz=EQ_HZ, eqLimit=EQ_LIMIT, maxPoints=MAX_POINTS, minimum=MIN_TRIM, maximum=MAX_TRIM)
 
     @api.get("/assets")
     def assets():

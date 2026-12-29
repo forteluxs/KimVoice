@@ -84,7 +84,7 @@ function App(){
     ['settings','M4 6h16M4 18h16M9 3v6m6 6v6',t('Pengaturan','Settings')]
   ]
   const kindNames:Record<string,string>={
-    pitch:'Vocal Editor',pitch_split:'Demucs',pitch_master:'Vocal Master',music:'ACE Music',music_swap:'Singing VoiceSwap',vocal:'WORLD',vocal_review:'ASR · Lyrics',sing:'AI Singing',post_mix:'Jingle Studio',
+    pitch:'Vocal Editor',pitch_split:'Demucs',pitch_enhance:'Vocal Enhance',pitch_master:'Vocal Master',music:'ACE Music',music_swap:'Singing VoiceSwap',vocal:'WORLD',vocal_review:'ASR · Lyrics',sing:'AI Singing',post_mix:'Jingle Studio',
     clone_scan:t('Analisis referensi','Reference scan'),clone_build:t('Kloning multi-referensi','Multi-reference clone'),
     transcript:t('Transkripsi','Transcription'),tool:t('Alat audio','Audio tool'),comparison:t('Perbandingan A/B','A/B comparison'),takes:t('Variasi','Takes'),voice:t('Profil suara','Voice profile'),training:t('Pelatihan','Training'),
     render:t('Sintesis','Synthesis'),load:t('Muat model','Load model'),release:t('Lepas model','Unload model')

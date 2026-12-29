@@ -43,7 +43,7 @@ from .music import routes as music_routes
 from .post.studio import Studio
 from .pitch import routes as pitch_routes, service as pitch_service
 from .pitch.synkopa import Synkopa
-from .pitch import production as vocal_post
+from .pitch import production as vocal_post, enhance
 from .vocals import routes as vocal_routes, world
 from .vocals.studio import VocalStudio
 from .post import routes as post_routes
@@ -60,6 +60,7 @@ def install(app, root, engine, version, providers=None):
     dev = Developer(db)
     app.middleware("http")(dev.monitor)
     weights = directory("KIMVOICE_MODELS","models")/"hdemucs_high_trained.pt"
+    noise_model = weights.parent/"bd.rnnn"
     separator = VocalSeparator(weights)
     provider = OpenVoice(ROOT/"vendor/OpenVoice",directory("KIMVOICE_MODELS","models")/"openvoice-v2")
     workshop = Workshop(root,db,engine,separator,production.clip,VoiceSwap(provider,separator))
@@ -102,6 +103,8 @@ def install(app, root, engine, version, providers=None):
     live_music = {}
 
     def execute(kind,key,payload,tick):
+        if kind=="pitch_enhance":
+            return enhance.process(studio, noise_model, payload, tick)
         if kind=="pitch_split":
             release_for_music()
             return vocal_post.split(studio, separator, payload, tick)
@@ -359,7 +362,7 @@ def install(app, root, engine, version, providers=None):
 
     api.include_router(music_routes.routes(music,queue,get,provider.available,weights))
     api.include_router(vocal_routes.routes(queue,get))
-    api.include_router(pitch_routes.routes(pitch,queue,provider.available,weights.is_file))
+    api.include_router(pitch_routes.routes(pitch,queue,provider.available,weights.is_file,noise_model.is_file))
     api.include_router(post_routes.routes(studio,queue,get))
     api.include_router(cloning_routes.routes(root,queue,get))
     api.include_router(evaluation_routes.routes(queue,get))

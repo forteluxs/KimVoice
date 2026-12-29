@@ -138,9 +138,15 @@ Buka **Menu → Vocal Editor** untuk mengolah klip **0,5–60 detik**. Pemisahan
 3. **Koreksi nada.** Geser nada di piano roll, coba Auto-Tune, atau bandingkan dua rekaman dengan melodi yang sama lewat **Tune to Reference**. Render koreksi dan dengarkan perbandingan A/B.
 4. **Buat master.** Aktifkan **Sertakan pengiring** jika vokal dipisahkan di sini. Atur gain vokal dan target kenyaringan, lalu ekspor WAV, MP3, FLAC, atau ZIP berisi trek terpisah. Buka kembali hasil ekspor lewat **Riwayat master**.
 
+**[Vocal Enhance](docs/P21.md)** · Jernihkan vokal solo dengan RNNoise lokal opsional, peredam klik, desis dan napas, serta EQ. Bandingkan A/B dan periksa pilihan di **Sumber master**. Pasang model dengan `bash setup-enhance.sh`.
+
+**[Edit beberapa nada](docs/P20.md)** · Pilih rentang dengan Shift + klik, geser nada bersama, putar ulang A/B, atau batalkan satu gerakan sekaligus. Simpan draf di browser untuk melanjutkan setelah menganalisis ulang vokal yang sama.
+
 Koreksi nada memerlukan Synkopa CLI yang dipasang terpisah. Isi `KIMVOICE_SYNKOPA_CLI` dengan path absolut program sebelum menjalankan KimVoice. Demucs menangani pemisahan vokal dan OpenVoice V2 menangani konversi suara. Simpan lagu asli dan vokal hasil pemisahan pertama agar pengiring bisa dipasang kembali. Dengarkan apakah masih ada sisa vokal pada pengiring sebelum publikasi. [Panduan instalasi, kontrol, dan batasan](docs/P19.md).
 
 ## Pascaproduksi audio
+
+**[Multitrack Mixer](docs/P22.md)** · Di **Jingle Studio → Mixer ↓**, atur hingga 12 trek, pantau level saat pratinjau, sesuaikan tiga band EQ per trek, lalu gambar kurva volume. Ekspor hasil mix dan setiap trek secara terpisah.
 
 ### Edit audio
 

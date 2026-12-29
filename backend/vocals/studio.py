@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import soundfile as sf
 
+from ..publication import begin_publication
 from ..audio import ffmpeg
 from ..domain import Project, Scene, uid
 from ..evaluation.alignment import align
@@ -98,6 +99,7 @@ class VocalStudio:
             mae=round(sum(errors) / len(errors), 1) if errors else None,
             detected=len(errors),
         )
+        begin_publication()
         return self.publish(text, score, report, lead, backing)
 
     def publish(self, text, score, report, lead, backing):

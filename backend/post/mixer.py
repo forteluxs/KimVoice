@@ -9,7 +9,7 @@ from scipy.signal import resample_poly
 
 from ..audio import ffmpeg
 from ..mastering import envelope
-from .score import RATE, Mix
+from .score import RATE, EQ_HZ, Mix
 
 VOCAL = ("highpass=f=85,agate=threshold=0.009:ratio=2:range=0.2,"
          "equalizer=f=3200:t=q:w=1:g=2,deesser=i=0.35:m=0.45,"
@@ -35,15 +35,30 @@ def segment(path, clip):
     return x
 
 
+def automate(bus, points):
+    """Interpolate dB on the project clock and hold the first and last values."""
+    if not points:
+        return
+    times = [p.ms*RATE//1000 for p in points]
+    levels = [p.db for p in points]
+    for start in range(0, len(bus), RATE):
+        block = bus[start:start+RATE]
+        db = np.interp(np.arange(start, start+len(block)), times, levels)
+        block *= (10**(db/20))[:, None]
+
+
 def channel(track, n, resolve, folder):
     bus = np.zeros((n,2),dtype="float32")
     for clip in track.clips:
         start = clip.start*48
         bus[start:start+clip.length*48] += segment(resolve(clip.asset),clip)
-    if track.fx:
+    filters = [VOCAL] if track.fx else []
+    filters.extend(f"equalizer=f={hz}:t=q:w=1:g={gain}" for hz, gain in zip(EQ_HZ, track.eq) if gain)
+    if filters:
         sf.write(folder/"dry.wav",bus,RATE,subtype="FLOAT")
-        ffmpeg("-i",folder/"dry.wav","-af",VOCAL,"-c:a","pcm_f32le",folder/"wet.wav")
+        ffmpeg("-i",folder/"dry.wav","-af",",".join(filters),"-c:a","pcm_f32le",folder/"wet.wav")
         bus,_ = sf.read(folder/"wet.wav",dtype="float32")
+    automate(bus, track.automation)
     bus *= 10**(track.gain/20)*np.sqrt([1-track.pan,1+track.pan])
     return bus
 

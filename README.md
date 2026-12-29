@@ -129,9 +129,15 @@ Open **Menu → Vocal Editor** to work on a **0.5–60 second** clip. Each split
 3. **Edit pitch.** Drag individual notes on the piano roll, try Auto-Tune or compare a second recording of the same melody with **Tune to Reference**. Render edits and listen to A/B.
 4. **Create a master.** Include the stereo backing if you isolated the vocal here. Set vocal gain and target loudness, then export WAV, MP3, FLAC or a ZIP of stems. Reopen previous exports in **Master history**.
 
+**[Vocal Enhance](docs/P21.md)** · Clean a solo take with optional local RNNoise, de-click, de-essing, breath reduction and presence EQ. Compare A/B and confirm the selected take in **Master source**. Install the neural model with `bash setup-enhance.sh`.
+
+**[Phrase editing](docs/P20.md)** · Shift-click to select a range, transpose the phrase, loop A/B and undo a drag in one step. Save a draft in this browser to resume after reanalyzing the same take.
+
 Pitch editing requires a separately installed Synkopa CLI. Set `KIMVOICE_SYNKOPA_CLI` to its absolute executable path before starting KimVoice. Demucs handles isolation and OpenVoice V2 handles conversion. Keep the original mix and first isolated vocal so the editor can reconstruct the backing. Listen for vocal bleed before publishing. [Setup, controls and limitations](docs/P19.md).
 
 ## Audio post-production
+
+**[Multitrack Mixer](docs/P22.md)** · In **Jingle Studio → Mixer ↓**, balance up to 12 tracks, watch preview peaks, adjust three EQ bands per track and draw volume automation. Export the mix and individual stems.
 
 Use the waveform editor to trim a narration segment, change its level or adjust the pause that follows it. Save a new version to keep the previous render. For a complete spot, place narration and music on separate tracks in [Jingle Studio](docs/P15.md). Duck the music under speech and export the mix and stems.
 

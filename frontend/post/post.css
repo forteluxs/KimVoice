@@ -82,3 +82,18 @@
 .songTools .musicGrid{margin-top:14px}
 .jp .songTools .musicGrid input{width:100%}
 .songTools pre{margin:0;max-height:190px;overflow:auto}
+.jpMixer{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px;background:var(--bg);border-radius:16px}
+.jpChannels{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(164px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px}
+.jpStrip{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--border)}
+.jpStrip.active{border-color:var(--accent)}
+.jpStrip meter,.jpStrip input,.jpMixer .grow input{width:100%;margin:0}
+.jpStrip meter{height:15px}
+.jpStrip .row button{flex:1;padding:7px}
+.jpMixer .jpEnvelope{position:relative;margin:4px 9px;height:106px;background:repeating-linear-gradient(90deg,#ffffff14 0 1px,transparent 1px 10%),#211e30;border-radius:9px}
+.jpEnvelope svg,.jpEnvelope input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.jpEnvelope input[type=range]{opacity:0;cursor:crosshair}
+.jpEnvelope:focus-within{outline:2px solid var(--accent)}
+.jpEnvelope button,.jpEnvelope button[aria-pressed=true]{position:absolute;padding:0;min-width:0;width:16px;height:16px;border:2px solid #211e30;border-radius:50%;background:#76ebcd;transform:translate(-50%,-50%)}
+.jpEnvelope button[aria-pressed=true]{background:#ffce80;z-index:1;box-shadow:0 0 0 3px #ffce8040}
+.jpEnvelope button{cursor:ns-resize;touch-action:none}
+.jpSaving{position:fixed;bottom:18px;right:18px;z-index:5;pointer-events:none;background:var(--panel);padding:8px;border-radius:8px}

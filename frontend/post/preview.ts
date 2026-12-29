@@ -1,8 +1,9 @@
+import {schedule,type MixerConfig} from './automation'
 import {media} from '../api'
 import type {Asset,Mix} from './model'
 
 // Fast audition of the edit. Offline export owns vocal FX, ducking and mastering.
-export async function preview(ctx:AudioContext,mix:Mix,assets:Asset[],position:number,seek:(n:number)=>void,finish:()=>void){
+export async function preview(ctx:AudioContext,mix:Mix,assets:Asset[],position:number,seek:(n:number)=>void,finish:()=>void,config?:MixerConfig,meters?:Map<number,HTMLMeterElement>){
   await ctx.resume()
   const solo=mix.tracks.some(t=>t.solo)
   const tracks=mix.tracks.filter(t=>!t.mute&&(!solo||t.solo))
@@ -22,13 +23,35 @@ export async function preview(ctx:AudioContext,mix:Mix,assets:Asset[],position:n
   const time=ctx.currentTime+.06
   const output=ctx.createDynamicsCompressor()
   output.connect(ctx.destination)
+  const probes:{meter:HTMLMeterElement,analyser:AnalyserNode}[]=[]
+  const samples=new Float32Array(2048)
   for(const t of tracks){
+    if(!t.clips.length)continue
     const split=ctx.createChannelSplitter(2), join=ctx.createChannelMerger(2)
+    const input=ctx.createGain()
+    let node:AudioNode=input
+    config?.hz.forEach((hz,i)=>{
+      const db=t.eq?.[i]??0
+      if(!db)return
+      const filter=ctx.createBiquadFilter()
+      filter.type='peaking';filter.frequency.value=hz;filter.Q.value=1;filter.gain.value=db
+      node.connect(filter);node=filter
+    })
+    const volume=ctx.createGain()
+    schedule(volume.gain,t.automation??[],position,time)
+    node.connect(volume);volume.connect(split)
     join.connect(output)
+    const meter=meters?.get(mix.tracks.indexOf(t))
     for(const ch of [0,1]){
       const level=ctx.createGain()
       level.gain.value=10**(t.gain/20)*Math.sqrt(1+(ch?1:-1)*t.pan)
       split.connect(level,ch);level.connect(join,0,ch)
+      if(meter){
+        const analyser=ctx.createAnalyser()
+        analyser.fftSize=samples.length
+        level.connect(analyser)
+        probes.push({meter,analyser})
+      }
     }
     for(const c of t.clips){
       const elapsed=Math.max(0,position-c.start)
@@ -37,7 +60,7 @@ export async function preview(ctx:AudioContext,mix:Mix,assets:Asset[],position:n
       src.buffer=buffers.get(c.asset)!
       src.loop=c.loop;src.loopStart=c.offset/1000;src.loopEnd=src.buffer.duration
       gain.channelCountMode='explicit';gain.channelCount=2
-      src.connect(gain);gain.connect(split)
+      src.connect(gain);gain.connect(input)
       const start=time+Math.max(0,c.start-position)/1000
       const end=start+(c.length-elapsed)/1000
       const fade=gain.gain
@@ -55,6 +78,13 @@ export async function preview(ctx:AudioContext,mix:Mix,assets:Asset[],position:n
     if(ctx.state==='closed')return
     const ms=position+Math.max(0,Math.round((ctx.currentTime-time)*1000))
     if(ms>=mix.seconds*1000){finish();return}
+    for(const {meter} of probes)meter.value=meter.min
+    for(const {meter,analyser} of probes){
+      analyser.getFloatTimeDomainData(samples)
+      let peak=0
+      for(const x of samples)peak=Math.max(peak,Math.abs(x))
+      meter.value=Math.max(meter.value,20*Math.log10(Math.max(peak,1e-6)))
+    }
     seek(ms);requestAnimationFrame(frame)
   }
   frame()

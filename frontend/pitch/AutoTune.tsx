@@ -1,3 +1,4 @@
+import {MAX_EDITS} from './model'
 import {useMemo,useState} from 'react'
 import type {Translate} from '../model'
 import type {Note,Changes,Comparison} from './model'
@@ -10,7 +11,7 @@ export function AutoTune({reference,notes,changes,locked,t,apply}:Props){
   const [strength,setStrength]=useState(50),[threshold,setThreshold]=useState(15)
   const suggested=propose(notes,changes,scale,strength,threshold,reference)
   const count=Object.keys(suggested).length
-  const limit=count+Object.keys(changes).length>512
+  const limit=count+Object.keys(changes).length>MAX_EDITS
   const name=({root,mode}:Scale)=>roots[root]+' '+(mode==='major'?t('mayor','major'):t('minor','minor'))
   return <fieldset className="pitchDetail pitchAuto" disabled={locked}>
     <legend>{reference?'Tune to Reference':'Auto-Tune'}</legend>

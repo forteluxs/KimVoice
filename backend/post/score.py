@@ -1,5 +1,5 @@
 """Jingle score and edit boundaries. Timeline integers are milliseconds."""
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
@@ -57,9 +57,23 @@ class Clip(Record):
         return self
 
 
+EQ_HZ = (120, 1200, 8000)
+EQ_LIMIT = 12
+MAX_POINTS = 128
+MIN_TRIM, MAX_TRIM = -60, 12
+Band = Annotated[float, Field(ge=-EQ_LIMIT, le=EQ_LIMIT, allow_inf_nan=False, strict=True)]
+
+
+class GainPoint(Record):
+    ms: int = Field(ge=0, le=60000, strict=True)
+    db: float = Field(ge=MIN_TRIM, le=MAX_TRIM, allow_inf_nan=False, strict=True)
+
+
 class Track(Record):
+    eq: tuple[Band, Band, Band] = (0, 0, 0)
+    automation: list[GainPoint] = Field(default_factory=list, max_length=MAX_POINTS)
     role: Literal["vo","sing","music","sfx"]
-    gain: float = Field(ge=-60, le=12, default=0)
+    gain: float = Field(ge=MIN_TRIM, le=MAX_TRIM, default=0)
     pan: float = Field(ge=-1, le=1, default=0)
     solo: bool = False
     mute: bool = False
@@ -76,6 +90,12 @@ class Mix(Record):
 
     @model_validator(mode="after")
     def bounds(self):
+        for track in self.tracks:
+            points = track.automation
+            if any(a.ms >= b.ms for a, b in zip(points, points[1:])):
+                raise ValueError("Urutkan titik tanpa duplikat / Use increasing automation times")
+            if points and points[-1].ms > self.seconds*1000:
+                raise ValueError("Titik melewati batas / Automation exceeds timeline")
         clips = [c for t in self.tracks for c in t.clips]
         if any(c.start+c.length > self.seconds*1000 for c in clips):
             raise ValueError("Klip melewati batas / Clip exceeds timeline")

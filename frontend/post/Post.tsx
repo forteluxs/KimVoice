@@ -10,10 +10,21 @@ import {Singer} from './Singer'
 import {Timeline} from './Timeline'
 import {Master,type Report} from './Master'
 import {preview} from './preview'
+import {fitsTimeline,type MixerConfig} from './automation'
 import {useHistory} from './history'
+import {Recovery} from './Recovery'
+import {importAsset,watchImports} from './library'
 
 export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
+  const [config,configure]=useState<MixerConfig>()
+  const timeline=useRef<HTMLDivElement>(null)
+  const meters=useRef(new Map<number,HTMLMeterElement>())
+  useEffect(()=>{
+    api<MixerConfig>('post/mixer').then(configure).catch(()=>{}) // Older servers use the original timeline.
+  },[])
   const h=useHistory(),{mix,score}=h.draft
+  const [imports,refresh]=useState(0)
+  useEffect(()=>watchImports(()=>refresh(n=>n+1)),[])
   const [assets,list]=useState<Asset[]>([]),[picked,pick]=useState('')
   const [selected,select]=useState([0,0]),[position,seek]=useState(0)
   const [playing,play]=useState(false),ctx=useRef<AudioContext|null>(null)
@@ -26,7 +37,9 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
   const completion=jobs.find(j=>j.id===ticket&&['done','failed','cancelled'].includes(j.state))
   const recent=jobs.filter(j=>['sing','vocal','vocal_review','post_mix','music','music_swap'].includes(j.kind))
   const done=recent.filter(j=>j.state==='done')
-  const finished=done[0]?.id
+  const finished=jobs.filter(j=>j.state==='done'&&
+    ['sing','vocal','music','music_swap','pitch','pitch_split','pitch_enhance','render'].includes(j.kind)
+  ).map(j=>j.id).join(',')
   const exports=done.filter(j=>j.kind==='post_mix')
   const id=target||exports[0]?.id
   const active=recent.find(j=>['running','queued','stopping'].includes(j.state))
@@ -40,7 +53,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
       if(current)list([...a,...b])
     }).catch(e=>{if(current){warn(e.message);offline(true)}})
     return ()=>{current=false}
-  },[finished])
+  },[finished,imports])
   useEffect(()=>{
     if(!id)return
     let current=true
@@ -51,6 +64,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
   },[id])
   function stop(){
     void ctx.current?.close();ctx.current=null;play(false)
+    meters.current.forEach(m=>{m.value=m.min})
   }
   function edit(d:Draft){
     stop();h.change(d)
@@ -93,7 +107,7 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
     if(playing){stop();return}
     const audio=new AudioContext()
     ctx.current=audio;play(true);warn('')
-    try{await preview(audio,mix,assets,position>=ms?0:position,seek,()=>{stop();seek(0)})}
+    try{await preview(audio,mix,assets,position>=ms?0:position,seek,()=>{stop();seek(0)},config,meters.current)}
     catch(e){if(ctx.current===audio){stop();warn(String(e))}}
   }
   function add(a:Asset){
@@ -107,9 +121,8 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
     change({tracks:mix.tracks.map((tr,k)=>k===index?{...tr,clips:[...tr.clips,clip]}:tr)})
   }
   async function upload(file:File){
-    const form=new FormData();form.set('file',file)
-    const a=await api<Asset>('post/assets',form)
-    list([a,...assets]);pick(a.id)
+    const a=await importAsset(file)
+    list(rows=>[a,...rows.filter(row=>row.id!==a.id)]);pick(a.id)
   }
   async function template(style:string){
     const make=(name:string)=>api<Asset>('post/loop/'+name+'?bpm='+score.bpm,{})
@@ -123,20 +136,28 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
   }
   const rollback=(fn?:()=>void)=>{stop();seek(0);select([0,0]);fn?.()}
   const templateReady=['music','sfx'].every(role=>mix.tracks.find(tr=>tr.role===role)?.clips.length===0)
+  const recovery=<>
+    <Recovery h={h} t={t} reset={rollback}/>
+    {h.error&&<p role="alert">{t('Gagal menyimpan. Periksa ruang dan izin penyimpanan browser.','Save failed. Check browser storage space and permissions.')}</p>}
+    {h.historyDamaged&&<p role="alert">{t('Versi rusak disisihkan dan akan dicadangkan saat menyimpan versi baru.','Damaged versions are hidden and will be backed up on the next snapshot.')}</p>}
+  </>
+  if(h.damaged)return <section className="jp"><h2>Jingle Studio</h2>{recovery}</section>
   if(unavailable)return <section className="jp"><h2>Jingle Studio</h2>
     <p role="alert">{error} · {t('Periksa server. Bila baru memperbarui KimVoice, mulai ulang backend.','Check the server. If you just updated KimVoice, restart the backend.')}</p>
     <button onClick={()=>location.reload()}>{t('Coba lagi','Retry')}</button></section>
   return <section className="jp">
     <div className="row"><h2 className="grow">Jingle Studio</h2><small>48 kHz · Stereo · CPU</small>
+      {config&&<button onClick={()=>timeline.current?.scrollIntoView({block:'start'})}>Mixer ↓</button>}
       <button disabled={!h.undo} onClick={()=>rollback(h.undo)}>↶ {t('Urungkan','Undo')}</button>
       <button disabled={!h.redo} onClick={()=>rollback(h.redo)}>↷ {t('Ulangi','Redo')}</button>
       <button onClick={h.snapshot}>{t('Simpan versi','Save version')}</button>
       <select value="" aria-label={t('Versi','Versions')} onChange={e=>edit(h.versions[+e.target.value].draft)}>
         <option disabled value="">{t('Versi lokal','Local versions')} · {h.versions.length}</option>
-        {h.versions.map((v,i)=><option value={i} key={i}>{v.draft.mix.title} · {v.date}</option>)}</select>
+        {h.versions.map((v,i)=><option value={i} key={v.id??i}>{v.draft.mix.title} · {v.date}</option>)}</select>
       <button onClick={()=>{h.snapshot();edit(initial);select([0,0]);seek(0)}}>＋ {t('Baru','New')}</button>
     </div>
-    {h.error&&<p role="alert">{t('Penyimpanan browser gagal','Browser storage failed')}</p>}
+    {recovery}
+    {h.saving&&<small className="jpSaving" role="status">{t('Menyimpan perubahan…','Saving changes…')}</small>}
     <Music {...{voices,t,assets,asset,jobs,busy,pick}} seconds={mix.seconds} submit={submitMusic} lufs={mix.lufs}
       master={a=>void run(async()=>{
         const isolated=masterTake(a,mix.lufs)
@@ -147,11 +168,15 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
       })}/>
     {active&&<JobProgress job={active} t={t}/>}
     {(error||recent[0]?.error)&&<p role="alert">{error||recent[0].error}</p>}
-    <div className="jpBox">
+    <div className="jpBox" ref={timeline} style={{scrollMarginTop:80}}
+      onPointerDownCapture={e=>{
+        if(e.isPrimary&&e.target instanceof Element&&e.target.matches('input[type=range],.jpEnvelope button'))h.begin()
+      }}
+      onLostPointerCapture={h.finish} onPointerUpCapture={h.finish} onPointerCancelCapture={h.finish}>
       <div className="row">
         <input aria-label={t('Judul','Title')} className="grow" value={mix.title} maxLength={150} onChange={e=>change({title:e.target.value})}/>
         <select aria-label={t('Durasi','Duration')} value={mix.seconds} onChange={e=>change({seconds:+e.target.value})}>
-          {[15,30,60].map(s=><option key={s} disabled={mix.tracks.some(tr=>tr.clips.some(c=>c.start+c.length>s*1000))} value={s}>{s} s</option>)}
+          {[15,30,60].map(s=><option key={s} disabled={!fitsTimeline(mix,s)} value={s}>{s} s</option>)}
         </select>
       </div>
       <div className="row">
@@ -169,9 +194,9 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
         <button className="primary" onClick={audition}>{playing?'Ⅱ':'▶'} {t('Pratinjau','Preview')}</button>
         <output>{(position/1000).toFixed(2)} s</output>
         <input className="grow" aria-label={t('Kursor','Playhead')} type="range" min="0" max={ms} value={position} onChange={e=>{stop();seek(+e.target.value)}}/>
-        <small>{t('FX, ducking & mastering saat ekspor','FX, ducking & mastering on export')}</small>
+        <small>{t('Vocal FX, ducking & mastering saat ekspor','Vocal FX, ducking & mastering on export')}</small>
       </div>
-      <Timeline {...{mix,assets,position,selected,select,change,t}}/>
+      <Timeline meters={meters.current} seek={n=>{stop();seek(n)}} {...{config,mix,assets,position,selected,select,change,t}}/>
       <div className="row">
         <label>Ducking · {mix.duck} dB<input type="range" min={0} max={24} value={mix.duck} onChange={e=>change({duck:+e.target.value})}/></label>
         <label>Master · {mix.lufs} LUFS<input type="range" min={-24} max={-10} value={mix.lufs} onChange={e=>change({lufs:+e.target.value})}/></label>

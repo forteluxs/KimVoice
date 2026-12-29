@@ -112,7 +112,8 @@ class MusicStudio:
             report = audio.prepare(path, seconds)
             progress(99, "finishing")
             name = f"Flash · {spec.brand or spec.style[:45]} · {seconds}s · {options['seed']}"
-            return self.studio.save(path, name, None, quality=report)
+            # Each completed ACE take is reusable while later takes remain cancellable.
+            return self.studio.save(path, name, None, quality=report, intermediate=True)
 
     def convert(self,payload,tick):
         spec = SingingSwap(**payload)
