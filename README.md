@@ -20,6 +20,7 @@ The studio runs on your CPU. Open it in a browser and choose English or Indonesi
 | **VoiceSwap** | Change a single speaker’s voice directly from audio or video. Follow the original pitch contour and optionally mix the background back in. |
 | **[Jingle Studio](docs/P15.md)** | Create ACE Music tracks, arrange voice and music, then export a 15, 30 or 60 second stereo mix and stems. |
 | **[Motion Studio](docs/motion-studio.md)** | Turn a jingle or local recording into a 2D ad, comic, lyric video or explainer. Edit scene timing and export MP4 locally. |
+| **[Smart SFX](docs/P25.md)** | Install 320 optional CC0 effects, place them on storyboard cuts or a Jingle track, and control ducking. |
 | **[Vocal Editor](docs/P19.md)** | Isolate vocals with Demucs, switch recorded voices with VoiceSwap, adjust notes with the optional Synkopa CLI and master with the original stereo backing. |
 | **[ACE Music](docs/P16.md)** | Generate local ACE Flash jingles, songs and instrumentals, compare takes or try experimental singing voice conversion. |
 | **[Legacy vocal takes](docs/P17.md)** | Control a solo melody with MIDI, tune vocals with WORLD, add harmony, redo one note and compare pitch and lyric checks. |
@@ -118,7 +119,7 @@ In **Jingle Studio → Songwriter**, preview a local English or Indonesian lyric
 
 From a full 15, 30 or 60 second ACE take, choose **Master Warm · -16 LUFS** to export the stereo source independently. New jingles start with Warm at −16 LUFS. Saved mixes keep their settings. VoiceSwap and pitch editing are optional. Use **Export asset · gain only** for a comparison without adaptive processing.
 
-Open **Motion Studio** from an original take. Enable **Karaoke**, adjust line starts against the recording, delete unsung cues and download LRC or export MP4. Highlighting advances uniformly inside each line. The local Flash adapter currently has no audio continuation or masked regeneration controls. See [P18](docs/P18.md).
+Click **Motion Studio →** beside a master to use that WAV directly in a video. Mix Assist carries over your A or B selection. Add your script in Motion Studio. For automatic lyric import, open an original ACE take. Enable **Karaoke**, adjust line starts against the recording, delete unsung cues and download LRC or export MP4. Highlighting advances uniformly inside each line. The local Flash adapter currently has no audio continuation or masked regeneration controls. See [P18](docs/P18.md).
 
 ## Vocal Editor
 

@@ -39,3 +39,4 @@ dist/
 
 sdk/python/build/
 .ruff_cache/
+/frontend/public/sfx/

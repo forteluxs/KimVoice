@@ -1,25 +1,26 @@
-import {api,media} from '../api'
+import {api} from '../api'
 import {analyze} from './story'
+import {recording,type Recording,type Selection} from './selection'
 
-type Music={payload:{bpm?:number,brand?:string,lyrics?:string},result:{best:string,takes?:{id:string}[]}}
-export async function load(source:File|string,take?:string){
-  let bpm:number|undefined,file:Blob,brand='',lyrics=''
-  if(typeof source==='string'){
-    const {payload,result}=await api<Music>('jobs/'+source)
-    const key=result.takes?.find(row=>row.id===take)?.id??result.best
-    const response=await fetch(media(key))
+export async function load(source:File|Selection){
+  let bpm:number|undefined,file:Blob,brand='',lyrics='',label=''
+  if(!(source instanceof File)){
+    const job=await api<Recording>('jobs/'+source.job)
+    const selected=recording(job,source)
+    const response=await fetch(selected.url)
     if(!response.ok)throw Error('missing')
     file=await response.blob()
-    bpm=payload.bpm
-    brand=payload.brand||''
-    lyrics=payload.lyrics||''
+    bpm=selected.bpm
+    brand=selected.brand
+    lyrics=selected.lyrics
+    label=selected.label
   }else file=source
   if(file.size>32*1024**2)throw Error('size')
   const ctx=new OfflineAudioContext(2,1,48000)
   const audio=await ctx.decodeAudioData(await file.arrayBuffer())
   if(audio.duration<.5||audio.duration>60.05||audio.numberOfChannels>2)throw Error('size')
   const score=analyze(audio.getChannelData(0),audio.sampleRate,bpm)
-  return {file,brand,lyrics,audio,score,duration:audio.duration}
+  return {file,brand,lyrics,label,audio,score,duration:audio.duration}
 }
 
 export async function image(file:File){

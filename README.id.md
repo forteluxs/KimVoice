@@ -21,6 +21,7 @@ Studio berjalan di CPU dan bisa dibuka lewat peramban dalam bahasa Indonesia ata
 | Mengganti suara | **Studio audio → VoiceSwap**. Pilih profil tujuan, lalu bandingkan sumber dan hasil. |
 | [Jingle Studio](docs/P15.md) | **Menu → Jingle Studio**. Susun klip narasi dan musik, lalu ekspor mix dan stem per trek. |
 | [Motion Studio](docs/motion-studio.md) | Animasikan jingle atau rekaman lokal, atur teks dan waktu adegan, lalu ekspor MP4. |
+| [Smart SFX](docs/P25.md) | Pasang 320 efek CC0 opsional, sinkronkan ke adegan atau trek Jingle dan atur ducking. |
 | **[Vocal Editor](docs/P19.md)** | Pisahkan vokal dengan Demucs, ganti suara dengan VoiceSwap, koreksi nada dengan Synkopa CLI opsional, lalu mastering bersama pengiring stereo asli. |
 | [ACE Music](docs/P16.md) | **Menu → Jingle Studio → ACE Music**. Buat jingle, lagu atau musik latar dengan ACE Flash Q4 lokal. Bandingkan take dan coba Singing VoiceSwap. |
 | Memeriksa bunyi klik | **Studio audio → Voice Inspector**. Dengarkan titik yang ditandai lalu gunakan **Auto Repair** untuk menyimpan salinan. Clipping dan desis perlu ditinjau manual. |
@@ -127,7 +128,7 @@ Lihat [panduan ACE Music](docs/P16.md) untuk pemasangan, ketentuan model, dan Si
 
 Pilih **Master Warm · -16 LUFS** untuk mengekspor langsung take stereo ACE berdurasi 15, 30, atau 60 detik. Jingle baru memakai Warm pada −16 LUFS. Pengaturan proyek lama tetap berlaku. VoiceSwap dan koreksi nada bersifat opsional. Pilih **Ekspor aset · volume saja** untuk membandingkan hasil tanpa pemrosesan adaptif.
 
-Buka **Motion Studio** dari take asli, aktifkan **Karaoke**, koreksi waktu setiap baris dan hapus bagian yang tidak dinyanyikan sebelum mengunduh LRC atau mengekspor MP4. Sorotan bergerak merata di setiap baris. ACE Flash lokal belum mendukung perpanjangan audio atau regenerasi sebagian. Lihat [P18](docs/P18.md).
+Klik **Motion Studio →** di samping pemutar master untuk memakai WAV tersebut di video. Mix Assist mengikuti pilihan A atau B. Tempel naskah untuk master atau buka take ACE asli untuk memuat lirik otomatis. Aktifkan **Karaoke**, koreksi waktu setiap baris dan hapus bagian yang tidak dinyanyikan sebelum mengunduh LRC atau mengekspor MP4. Sorotan bergerak merata di setiap baris. ACE Flash lokal belum mendukung perpanjangan audio atau regenerasi sebagian. Lihat [P18](docs/P18.md).
 
 ## Vocal Editor
 

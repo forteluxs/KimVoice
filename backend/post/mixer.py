@@ -86,16 +86,17 @@ def combine(spec, active, resolve, folder, progress, observe):
     n = spec.seconds*RATE
     mix = np.zeros((n,2),dtype="float32")
     control = np.zeros(n,dtype="float32")
-    duck = None
+    follower = None
     for step,(i,t) in enumerate(active):
         progress(step)
         bus = channel(t,n,resolve,folder)
         if t.role in ("vo","sing"):
             np.maximum(control,np.abs(bus).max(axis=1),out=control)
-        if t.role=="music" and spec.duck:
-            if duck is None:
-                duck = 10**(-spec.duck*envelope(control,0,RATE)[0]/20)
-            bus *= duck[:,None]
+        depth = {"music": spec.duck, "sfx": spec.sfx_duck}.get(t.role, 0)
+        if depth:
+            if follower is None:
+                follower = envelope(control, 0, RATE)[0]
+            bus *= (10**(-depth*follower/20))[:, None]
         mix += bus
         observe(i,t,bus)
     return mix

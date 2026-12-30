@@ -1,3 +1,4 @@
+import {sendToMotion} from '../motion/selection'
 import {useRef,useEffect,useState} from 'react'
 import type {Translate} from '../model'
 import {media,root} from '../api'
@@ -59,6 +60,8 @@ export function Master({id,report,t}:{id:string,report:Report & {before?:Report}
       {stats.limited&&<em>{t('Gain dibatasi oleh puncak','Peak limited gain')}</em>}
       {stats.hot_end&&<em>{t('Cek fade akhir','Check ending fade')}</em>}</div>
     <div className="row"><audio controls src={media(id)} ref={player}/><canvas width="256" height="60" ref={canvas}/>
+      <a href="#motion" onClick={()=>sendToMotion({job:id,before:original})}>
+        Motion Studio{report.before?(original?' · A':' · B'):''} →</a>
       {['wav','mp3','flac','zip'].map(ext=><a key={ext} href={root+'post/exports/'+id+'.'+ext} download>{ext==='zip'?'Stems ↓':ext.toUpperCase()+' ↓'}</a>)}</div>
   </div>
 }

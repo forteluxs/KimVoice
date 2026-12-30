@@ -1,7 +1,9 @@
+import {MotionEffects,useEffects} from '../sfx/MotionEffects'
+import type {EffectCue} from '../sfx/plan'
 import {lrc} from './karaoke'
 import {useState,useMemo,useRef,useEffect} from 'react'
 import type {Job,Translate} from '../model'
-import {musicHistory} from '../post/music'
+import {consumeSelection,motionSource,type Selection} from './selection'
 import {storyboard,move,sizes,type Design,type Style,type Ratio} from './story'
 import {Preview,fonts,useUrl} from './Preview'
 import {image,load} from './source'
@@ -12,51 +14,54 @@ import './studio.css'
 const initial={brand:'Mendoan Kane',color:'#fa442b',style:'ad',ratio:'9:16',mascot:true,captions:false} satisfies Design
 const demo={duration:15,score:{wave:[],period:.56,offset:0}}
 export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
-  const songs=musicHistory(jobs,false)
+  const songs=jobs.filter(motionSource).flatMap(job=>{
+    const title=job.title+' · '+job.id.slice(0,8)
+    const main={value:job.id,job:job.id,before:false,label:(job.kind==='music'?'ACE':job.kind==='post_assist'?'Mix Assist B':'Master')+' · '+title}
+    return job.kind==='post_assist'?[main,{...main,value:job.id+'-a',before:true,label:'Mix Assist A · '+title}]:[main]
+  })
   const [source,setSource]=useState<Awaited<ReturnType<typeof load>>>()
   const [design,setDesign]=useState<Design>(initial)
-  const [cues,setCues]=useState([{start:0,text:initial.brand}])
+  const [cues,setCues]=useState<EffectCue[]>([{start:0,text:initial.brand}])
   const [script,write]=useState('')
   const [song,setSong]=useState(''),[error,warn]=useState(''),[loading,busy]=useState(false)
   const [progress,report]=useState<number>(),[output,result]=useState<Blob>()
   const player=useRef<HTMLAudioElement>(null),task=useRef<AbortController|null>(null)
   const {score,duration}=source??demo
+  const fx=useEffects(source?.audio,cues)
+  const soundtrack=fx.enabled?fx.result:source
   const url=useUrl(output)
+  useEffect(()=>{result(undefined)},[soundtrack])
   const film=useMemo(()=>({...design,brand:design.brand.trim()||'KimVoice',cues,duration,score}),[design,cues,score,duration])
   function patch(p:Partial<Design>){setDesign(d=>({...d,...p}));result(undefined)}
-  function change(next:typeof cues){setCues(next);result(undefined)}
-  async function open(input:File|string,take?:string){
+  function change(next:EffectCue[]){setCues(next);result(undefined)}
+  async function open(input:File|Selection){
     warn('');busy(true)
     try{
-      const data=await load(input,take)
+      const data=await load(input)
       const brand=data.brand|| (input instanceof File?input.name.replace(/\.[^.]+$/,''):'KimVoice')
       player.current?.pause()
       write(data.lyrics)
-      setSource(data);setSong(typeof input==='string'?input:'')
+      setSource(data);setSong(input instanceof File?'':input.job+(input.before?'-a':''))
       patch({brand,mascot:/mendoan/i.test(brand)})
       change(storyboard(data.lyrics,brand,data.duration,data.score))
     }catch{
-      warn(t('Gagal membuka audio. Coba WAV atau MP3 mono/stereo 0,5–60 detik, maks. 32 MB.','Cannot open audio. Try a mono/stereo WAV or MP3, 0.5–60 seconds, up to 32 MB.'))
+      warn(!(input instanceof File)?t('Audio hasil ekspor tidak tersedia. Pilih hasil lain atau buka WAV lokal.','Exported audio unavailable. Choose another result or open a local WAV.'):t('Gagal membuka audio. Coba WAV atau MP3 mono/stereo 0,5–60 detik, maks. 32 MB.','Cannot open audio. Try a mono/stereo WAV or MP3, 0.5–60 seconds, up to 32 MB.'))
     }finally{busy(false)}
   }
   useEffect(()=>{
-    const stored=sessionStorage.getItem('motion.take')
-    if(stored){
-      sessionStorage.removeItem('motion.take')
-      const {job,take}=JSON.parse(stored)
-      if(job)void open(job,take)
-    }
+    const stored=consumeSelection()
+    if(stored)void open(stored)
     return ()=>task.current?.abort()
   },[])
   async function exportVideo(){
-    if(!source)return
+    if(!soundtrack)return
     const controller=new AbortController()
     task.current=controller
     player.current?.pause();report(0);warn('');result(undefined)
     try{
       const {encode}=await import('./export')
       await fonts()
-      const blob=await encode(film,source.audio,controller.signal,report)
+      const blob=await encode(film,soundtrack.audio,controller.signal,report)
       if(!controller.signal.aborted)result(blob)
     }catch{
       if(!controller.signal.aborted)warn(t('Ekspor gagal. Gunakan Chrome lokal dengan encoder H.264 dan coba lagi.','Export failed. Use local Chrome with H.264 encoding and retry.'))
@@ -67,7 +72,7 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
     <div className="mvBar"><h1>Motion Studio</h1>
       <div className="row">
       {url&&<a download={film.brand+'.mp4'} href={url}>{t('Unduh','Download')} MP4 ↓</a>}
-      {progress===undefined?<button className="primary" disabled={!source||loading} onClick={exportVideo}>{t('Ekspor','Export')} MP4 ↗</button>:
+      {progress===undefined?<button className="primary" disabled={!soundtrack||loading} onClick={exportVideo}>{t('Ekspor','Export')} MP4 ↗</button>:
         <button onClick={()=>task.current?.abort()}>{progress}% · {t('Batalkan','Cancel')}</button>}
       </div>
     </div>
@@ -76,13 +81,18 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
     <div className="mvGrid">
       <fieldset disabled={loading||progress!==undefined}>
         <h2>01 · Audio</h2>
-        <select aria-label="Jingle Studio" value={song} onChange={e=>void open(e.target.value)}>
+        <select aria-label="Jingle Studio" value={song} onChange={e=>{
+          const selected=songs.find(s=>s.value===e.target.value)
+          if(selected)void open(selected)
+        }}>
           <option value="" disabled>Jingle Studio · {t('Pilih hasil','Select track')}</option>
-          {songs.map(s=><option key={s.id} value={s.id}>{s.title} · {s.id.slice(0,6)}</option>)}
+          {songs.map(s=><option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
+        {source?.label&&<small role="status">{source.label}</small>}
         <label>{t('Atau buka audio lokal','Or open local audio')} · 0.5–60 s
           <input type="file" accept="audio/*" onChange={e=>{const f=e.target.files?.[0];if(f)void open(f);e.target.value=''}}/></label>
         {loading&&<progress/>}
+        {source&&<MotionEffects fx={fx} cues={cues} change={change} t={t}/>}
         <h2>02 · {t('Gaya visual','Art direction')}</h2>
         <div className="mvStyles">{styles.map(([key,label])=><button key={key} aria-pressed={design.style===key} onClick={()=>patch({style:key})}>{label}</button>)}</div>
         <div className="mvBar">{Object.keys(sizes).map(r=><button key={r} aria-pressed={design.ratio===r} onClick={()=>patch({ratio:r as Ratio})}>{r}</button>)}</div>
@@ -102,7 +112,7 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
         <label className="check"><input type="checkbox" checked={!!design.karaoke} onChange={e=>patch({karaoke:e.target.checked})}/>Karaoke · {t('Sorot per baris','Line highlighting')}</label>
         <label className="check"><input type="checkbox" disabled={design.karaoke} checked={design.captions||!!design.karaoke} onChange={e=>patch({captions:e.target.checked})}/>Subtitle</label>
       </fieldset>
-      <Preview player={player} file={source?.file} film={film} t={t}/>
+      <Preview player={player} file={soundtrack?.file} film={film} t={t}/>
       <fieldset disabled={!source||loading||progress!==undefined}>
         <div className="mvBar"><h2>03 · Storyboard</h2>{source&&<small>≈ {Math.round(60/score.period)} BPM</small>}</div>
         <small>{t('Estimasi per baris. Sesuaikan detik mulai dengan vokal.','Estimated per line. Adjust start times to the vocals.')}</small>
@@ -112,7 +122,7 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
           <textarea rows={5} maxLength={5000} aria-label={t('Naskah','Script')} placeholder={t('Satu adegan per baris','One scene per line')} value={script} onChange={e=>write(e.target.value)}/>
           <button disabled={!script.trim()} onClick={()=>change(storyboard(script,film.brand,duration,score))}>{t('Ganti semua adegan','Replace all scenes')}</button>
         </details>
-        <button onClick={()=>change(storyboard(cues.map(c=>c.text).join('\n'),film.brand,duration,score))}>{t('Atur ulang mengikuti beat','Rebuild on beat')}</button>
+        <button onClick={()=>change(storyboard(cues.map(c=>c.text).join('\n'),film.brand,duration,score).map((c,i)=>({...c,effect:cues[i]?.effect})))}>{t('Atur ulang mengikuti beat','Rebuild on beat')}</button>
         <div className="mvList">{cues.map((cue,i)=><div key={i}>
           <div className="mvBar">
             <button title={t('Lompat','Seek')} onClick={()=>player.current!.currentTime=cue.start}>▶ {i+1}</button>

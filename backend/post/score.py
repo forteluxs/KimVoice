@@ -92,6 +92,7 @@ class Mix(Record):
     title: Name
     seconds: Literal[15,30,60]
     tracks: list[Track] = Field(min_length=1, max_length=12)
+    sfx_duck: float = Field(ge=0, le=24, default=0)
     duck: float = Field(ge=0, le=24, default=8)
     lufs: int = Field(ge=-24, le=-10, default=-16)
 

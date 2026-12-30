@@ -14,7 +14,7 @@ def routes(studio, queue, get):
 
     @api.get("/mixer")
     def mixer():
-        return dict(presets=list(STYLES), assist=True, hz=EQ_HZ, eqLimit=EQ_LIMIT, maxPoints=MAX_POINTS, minimum=MIN_TRIM, maximum=MAX_TRIM)
+        return dict(sfx_duck=True, presets=list(STYLES), assist=True, hz=EQ_HZ, eqLimit=EQ_LIMIT, maxPoints=MAX_POINTS, minimum=MIN_TRIM, maximum=MAX_TRIM)
 
     @api.get("/assets")
     def assets():

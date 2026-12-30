@@ -1,3 +1,4 @@
+import {sendToMotion} from '../motion/selection'
 import {useEffect,useState,type ReactNode} from 'react'
 import {api,media} from '../api'
 import type {Job,Translate,Voice} from '../model'
@@ -136,7 +137,7 @@ export function Music({masterControls,t,voices,seconds,assets,asset,busy,jobs,su
         {'quality' in row&&row.attempt===2&&<small>{t('Percobaan kedua','Second attempt')} · {row.steps} {t('langkah','steps')} · {row.previous_error}</small>}
         <audio controls preload="none" src={media(row.id)}/>
         <button onClick={()=>pick(row.id)}>{t('Pilih aset','Select asset')}</button>
-        {!swap&&<a href="#motion" onClick={()=>sessionStorage.setItem('motion.take',JSON.stringify({job:id,take:row.id}))}>Motion Studio →</a>}
+        {!swap&&<a href="#motion" onClick={()=>id&&sendToMotion({job:id,take:row.id})}>Motion Studio →</a>}
         {!swap&&<button disabled={busy||!assets.some(a=>a.id===row.id)} onClick={()=>{pick(row.id);swapMode(true);choose('')}}>Singing VoiceSwap →</button>}
         {assets.filter(a=>a.id===row.id).map(masterControls)}
         <a download href={media(row.id)}>WAV ↓</a>

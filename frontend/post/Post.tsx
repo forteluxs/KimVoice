@@ -15,10 +15,15 @@ import {preview} from './preview'
 import {fitsTimeline,type MixerConfig} from './automation'
 import {useHistory} from './history'
 import {Recovery} from './Recovery'
+import {Library,useLibrary} from '../sfx/Library'
+import {read,wav} from '../sfx/audio'
+import type {Sound} from '../sfx/plan'
+import {insertEffect} from './effects'
 import {importAsset,watchImports} from './library'
 
 export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
   const [config,configure]=useState<MixerConfig>()
+  const lib=useLibrary()
   const timeline=useRef<HTMLDivElement>(null)
   const meters=useRef(new Map<number,HTMLMeterElement>())
   useEffect(()=>{
@@ -123,9 +128,24 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
     select([index,lane.clips.length])
     change({tracks:mix.tracks.map((tr,k)=>k===index?{...tr,clips:[...tr.clips,clip]}:tr)})
   }
+  const latest=useRef(mix)
+  latest.current=mix
+  async function addEffect(sound:Sound){
+    stop()
+    const buffer=await read(sound)
+    if(mix.tracks.length>=12&&!mix.tracks.some(tr=>tr.role==='sfx'&&tr.clips.length<64))
+      throw Error('SFX · '+t('Trek penuh','Tracks full'))
+    const a=await importAsset(new File([wav(buffer,.05)],sound.name+'.wav',{type:'audio/wav'}))
+    list(rows=>[a,...rows.filter(row=>row.id!==a.id)]);pick(a.id)
+    const next=insertEffect(mix,a,sound,position)
+    if(!next||latest.current!==mix)throw Error('SFX · '+t('Mix berubah. Tambah dari aset.','Mix changed. Add from assets.'))
+    select(next.selected)
+    change({tracks:next.tracks})
+  }
   function exportMix(spec:Mix,assist=false){
     return run(async()=>{
       stop()
+      if(spec.sfx_duck&&!config?.sfx_duck)throw Error(t('Perbarui server untuk ducking SFX','Update server for SFX ducking'))
       const payload=config?.presets?spec:{...spec,mastering:undefined}
       await api(assist?'post/assist':'post/mix',payload)
       view('')
@@ -214,9 +234,13 @@ export function Post({jobs,voices,t}:{jobs:Job[],voices:Voice[],t:Translate}){
         <input className="grow" aria-label={t('Kursor','Playhead')} type="range" min="0" max={ms} value={position} onChange={e=>{stop();seek(+e.target.value)}}/>
         <small>{t('FX, compressor, ducking & mastering saat ekspor','FX, compressor, ducking & mastering on export')}</small>
       </div>
+      <details><summary>Smart SFX · {lib.kit.length+lib.local.length}</summary>
+        <Library lib={lib} t={t} disabled={busy} action={t('Ke trek SFX','To SFX track')+' · '+(position/1000).toFixed(3)+' s'} apply={addEffect}/>
+      </details>
       <Timeline meters={meters.current} seek={n=>{stop();seek(n)}} {...{config,mix,assets,position,selected,select,change,t}}/>
       {config?.presets?.length&&<Mastering {...{mix,assets,change,t}} presets={config.presets}/>}
       <div className="row">
+        {config?.sfx_duck&&<label>Ducking SFX · {mix.sfx_duck??0} dB<input type="range" min={0} max={24} value={mix.sfx_duck??0} onChange={e=>change({sfx_duck:+e.target.value})}/></label>}
         <label>Ducking · {mix.duck} dB<input type="range" min={0} max={24} value={mix.duck} onChange={e=>change({duck:+e.target.value})}/></label>
         <label>Master · {mix.lufs} LUFS<input type="range" min={-24} max={-10} value={mix.lufs} onChange={e=>change({lufs:+e.target.value})}/></label>
         <button className="primary" disabled={busy||!mix.title.trim()||!mix.tracks.some(tr=>tr.clips.length)} onClick={()=>exportMix(mix)}>{t('Ekspor mix & stem','Export mix & stems')} ↗</button>

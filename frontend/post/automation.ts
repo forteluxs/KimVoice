@@ -1,6 +1,6 @@
 import type {Mix,Point} from './model'
 
-export type MixerConfig={presets?:string[],assist?:boolean,hz:number[],eqLimit:number,maxPoints:number,minimum:number,maximum:number}
+export type MixerConfig={sfx_duck?:boolean,presets?:string[],assist?:boolean,hz:number[],eqLimit:number,maxPoints:number,minimum:number,maximum:number}
 
 export function levelAt(points:Point[],ms:number){
   if(!points.length)return 0

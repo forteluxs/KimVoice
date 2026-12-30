@@ -5,7 +5,7 @@ export type Clip={asset:string,start:number,offset:number,length:number,attack:n
 export type Role='vo'|'sing'|'music'|'sfx'
 export type Point={ms:number,db:number}
 export type Track={compress?:boolean,eq?:number[],automation?:Point[],role:Role,gain:number,pan:number,fx:boolean,mute:boolean,solo:boolean,clips:Clip[]}
-export type Mix={mastering?:{preset:string,reference?:string|null}|null,title:string,seconds:number,tracks:Track[],duck:number,lufs:number}
+export type Mix={sfx_duck?:number,mastering?:{preset:string,reference?:string|null}|null,title:string,seconds:number,tracks:Track[],duck:number,lufs:number}
 export type Draft={mix:Mix,score:Score}
 export const roles:Role[]=['sing','vo','music','sfx']
 export const track=(role:Role):Track=>({role,gain:role==='music'?-8:0,pan:0,fx:false,mute:false,solo:false,clips:[]})

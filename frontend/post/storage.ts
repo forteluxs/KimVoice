@@ -11,6 +11,7 @@ export function validDraft(value:unknown):value is Draft{
   const {mix,score}=(value??{}) as Draft
   return !!mix&&(mix.mastering==null||typeof mix.mastering.preset==='string'&&
     (mix.mastering.reference==null||typeof mix.mastering.reference==='string'))&&typeof mix.title==='string'&&[15,30,60].includes(mix.seconds)&&
+    (mix.sfx_duck===undefined||finite(mix.sfx_duck)&&mix.sfx_duck>=0&&mix.sfx_duck<=24)&&
     finite(mix.duck)&&finite(mix.lufs)&&Array.isArray(mix.tracks)&&mix.tracks.length>0&&mix.tracks.length<=12&&
     mix.tracks.every(tr=>tr&&(tr.compress===undefined||typeof tr.compress==="boolean")&&roles.includes(tr.role)&&finite(tr.gain)&&finite(tr.pan)&&
       (tr.eq===undefined||Array.isArray(tr.eq)&&tr.eq.length===3&&tr.eq.every(finite))&&

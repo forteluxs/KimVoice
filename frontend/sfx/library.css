@@ -1,0 +1,8 @@
+.fxLib,.fxControls{display:grid;gap:9px;min-width:0;padding:12px;border-radius:16px;background:var(--tint);margin:8px 0}
+.fxLib :is(audio,select,input),.fxControls select{width:100%;min-width:0;max-width:100%}
+.fxLib audio{height:36px}
+.fxLib small,.fxControls small{overflow-wrap:anywhere}
+.fxLib summary,.fxControls summary{cursor:pointer}
+.fxControls .fxLog{max-height:155px;overflow:auto;display:grid;gap:5px}
+.fxLib [role=alert],.fxControls [role=alert]{color:var(--danger,#ab3933)}
+.jp .fxLib{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-items:center}
