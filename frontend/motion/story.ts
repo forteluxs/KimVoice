@@ -1,8 +1,8 @@
 import {lyricLines} from './karaoke'
 export const sizes={'9:16':[1080,1920],'1:1':[1080,1080],'16:9':[1920,1080]} as const
 export type Ratio=keyof typeof sizes
-export type Style='ad'|'comic'|'lyrics'|'explain'
-export type Cue={start:number,text:string}
+export type Style='ad'|'comic'|'lyrics'|'explain'|'kajian'
+export type Cue={start:number,end?:number,text:string}
 export type Score={period:number,offset:number,wave:number[]}
 export type Design={brand:string,color:string,style:Style,ratio:Ratio,karaoke?:boolean,captions:boolean,mascot:boolean,logo?:HTMLImageElement}
 export type Film=Design & {score:Score,cues:Cue[],duration:number}
@@ -59,6 +59,8 @@ export function indexAt(cues:Cue[],time:number){
 
 export function move(cues:Cue[],i:number,start:number,duration:number){
   if(i<=0||!cues[i]||!Number.isFinite(start))return cues
-  const min=cues[i-1].start+.2,max=(cues[i+1]?.start??duration)-.2
+  const gap=cues[i].end===undefined ? .2 : .001
+  const min=cues[i-1].start+gap,max=Math.min(cues[i].end??duration,cues[i+1]?.start??duration)-gap
+  if(min>max)return cues
   return cues.map((cue,j)=>i===j?{...cue,start:Math.max(min,Math.min(max,start))}:cue)
 }

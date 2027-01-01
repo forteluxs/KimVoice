@@ -74,6 +74,8 @@ For **Indonesian voice evaluation**, run `bash setup-evaluation.sh` after runnin
 
 ### Transcribe a recording
 
+For local word timing, mixed Indonesian, Arabic and English, or Quran recitation, run `.venv/bin/python setup-kajian.py` and open **Menu → Transcription**. See [Kajian Studio](docs/kajian.md) for setup and limits.
+
 For **YouTube or long recordings**, open **Audio studio → YouTube & long audio**. Upload audio or video up to **1 GiB and 4 hours**, or paste a public YouTube speech video URL you have permission to download. YouTube requires `yt-dlp` and Node.js on your PATH. Choose a language and click **Transcribe**.
 
 Whisper runs locally. Search the transcript, click a timestamp to listen, or export TXT, SRT, VTT and a timestamped summary. The summary selects up to seven passages from the transcript without an additional model. [Setup and limits in Indonesian](docs/P10.md).

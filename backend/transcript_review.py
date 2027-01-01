@@ -9,6 +9,7 @@ from .transcript_insights import insights
 
 
 class Line(Record):
+    timing: list[tuple[int,int]] | None = Field(None,max_length=10)
     text: Text
     speaker: str = Field(default="",max_length=60,pattern=r"^[^\x00-\x1f]*$")
 
@@ -58,12 +59,40 @@ class Review:
             revision = saved["revision"]
         except KeyError:
             revision = 0
-        return dict(revision=revision,cues=rows,source=job["payload"]["source"],language=job["payload"].get("language","auto"))
+        metadata = {}
+        result = job["result"]
+        if "words" in result:
+            cursor = 0
+            enriched = []
+            for row,count in zip(rows,result["counts"],strict=True):
+                words = result["words"][cursor:cursor+count]
+                tokens = row["text"].split()
+                if len(tokens)==count:
+                    words = [w|dict(text=text) for w,text in zip(words,tokens,strict=True)]
+                if row.get("timing"):
+                    words = [w|dict(start=a,end=b) for w,(a,b) in zip(words,row["timing"],strict=True)]
+                enriched.append(row|dict(words=words))
+                cursor += count
+            rows = enriched
+            metadata = dict(verses=result["verses"],mode=job["payload"]["mode"])
+        return dict(**metadata,revision=revision,cues=rows,source=job["payload"]["source"],language=job["payload"].get("language","auto"))
 
     def save(self,key,edit):
-        if len(edit.lines)!=len(self.original(key)["result"]["cues"]):
+        result = self.original(key)["result"]
+        if len(edit.lines)!=len(result["cues"]):
             raise ValueError("Jumlah segmen berubah / Segment count changed")
-        return self.db.put("review",key,edit.model_dump(include={"lines"}),edit.revision or None)
+        for i,line in enumerate(edit.lines):
+            if line.timing is None:
+                continue
+            cue = result["cues"][i]
+            if "counts" not in result or len(line.timing)!=result["counts"][i]:
+                raise ValueError("Invalid word count")
+            last = cue["start"]
+            for a,b in line.timing:
+                if not last<=a<b<=cue["end"]:
+                    raise ValueError("Periksa waktu kata / Check word timing")
+                last = b
+        return self.db.put("review",key,edit.model_dump(include={"lines"},exclude_none=True),edit.revision or None)
 
     def read(self,key):
         doc = self.load(key)

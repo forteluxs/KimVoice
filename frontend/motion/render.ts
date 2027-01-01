@@ -250,6 +250,30 @@ return (time:number)=>{
  const wide=canvas.width>canvas.height,square=canvas.width===canvas.height
  const width=wide?1920:square?1280:720,scale=canvas.width/width,height=canvas.height/scale
  c.setTransform(scale,0,0,scale,0,0)
+ if(style==='kajian'){
+  c.save()
+  const wash=c.createLinearGradient(0,0,width,height)
+  wash.addColorStop(0,'#103e42');wash.addColorStop(1,'#071721')
+  c.fillStyle=wash;c.fillRect(0,0,width,height)
+  c.textAlign='center';c.textBaseline='middle'
+  c.fillStyle=film.color;c.font='bold 30px sans-serif'
+  c.fillText(brand,width/2,height*.16,width*.8)
+  const from=Math.floor(index/4)*4
+  const rows=cues.slice(from,from+4)
+  const spacing=height*.128
+  rows.forEach((row,i)=>{
+    const active=from+i===index&&time>=row.start&&
+      (row.end===undefined||row.end<=row.start||time<row.end)
+    c.fillStyle=active?film.color:'#ecf3ec'
+    c.font=(active?'bold ':'')+Math.round(spacing*.59)+'px serif'
+    c.direction=/[\u0600-\u06ff]/.test(row.text)?'rtl':'ltr'
+    c.fillText(row.text,width/2,height/2+(i-(rows.length-1)/2)*spacing,width*.86)
+  })
+  rect(width*.15,height*.86,width*.7,4,'#ffffff33')
+  rect(width*.15,height*.86,width*.7*clamp(time/film.duration),4,film.color)
+  c.restore()
+  return
+ }
  const x=wide?width*.70:width/2,y=wide?height*.48:300
  const base=style==='explain'?cream:style==='lyrics'?ink:[red,green,gold,ink][index%4]
  at(0,0,0,width/W,()=>bg(base,style==='explain'?'#ffe8ac':'#ffffff14',360,640*height/1280*W/width),height/H)

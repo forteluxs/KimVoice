@@ -91,6 +91,8 @@ Gaya diterapkan saat mixing setelah trim. Mengganti gaya saja memakai kembali kl
 
 ## Transkripsi dan analisis audio
 
+Untuk waktu per kata, kajian campuran Indonesia, Arab dan Inggris, atau murottal, jalankan `.venv/bin/python setup-kajian.py` lalu buka **Menu → Transkripsi**. Lihat [panduan Kajian Studio](docs/kajian.md).
+
 Buka **Studio audio → Impor audio atau video** untuk rekaman pendek. Pilih **Transkripsi**, tentukan bahasa, lalu pilih **Proses**. Periksa waktu dan teks di **Gunakan transkrip**, simpan subtitle, lalu unduh TXT, SRT, atau VTT.
 
 Untuk rekaman hingga empat jam atau video YouTube publik yang diizinkan, pilih **YouTube & audio panjang**. Klik penanda waktu untuk memeriksa ucapan atau unduh ringkasan. [Panduan transkripsi](docs/P10.md) dan [analisis transkrip lokal](docs/P11.md) menjelaskan kebutuhan model dan batasannya.

@@ -1,0 +1,36 @@
+{
+  "source": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models",
+  "partSize": 16777216,
+  "files": {
+    "id": {
+      "file": "id-ms.tzf.gz",
+      "size": 31307736,
+      "sha256": "5f4dc3a9a59b4ffbac3dfcef3cbd487c1859cb3967f38c1400e7a85230ae7eac"
+    },
+    "ar": {
+      "file": "ar.tzf.gz",
+      "size": 31288180,
+      "sha256": "ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3"
+    },
+    "en": {
+      "file": "en-ru-uk.tzf.gz",
+      "size": 33400935,
+      "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53"
+    },
+    "vad": {
+      "file": "silero_vad.onnx.gz",
+      "size": 1936861,
+      "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+    }
+  },
+  "resources": {
+    "public/engine/kajian-engine.simd.wasm": "b105d722b5db057a8bf193515c65b1c758bbdd4d14fee4d45a3d50c2882a0824",
+    "src/quran/quran-simple.txt": "f3268cfe7a400add8a8024fe23368d66f58cc8baa51773fe94e323625c66344b",
+    "src/quran/english_saheeh_v1.1.2.csv": "6029cb17db0365e93856f2fec15561db64f3609dba90e28c72358ce71cacbc5e",
+    "src/quran/indonesian_affairs_v1.0.1.csv": "2128f33fe41e683af4abe78090f0e35b5283514260896c7f1ba9eefe0b31a80d",
+    "src/licenses/tanzil.txt": "a22bcc0b51fe7c7719de932be03c376f2c8ecb8abc354c7054a1b485e95e151e",
+    "src/licenses/tinyasr.txt": "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a",
+    "src/licenses/quranenc.txt": "86c744b7aaaa64767a2f519e5c966d1bd970f4e66fb89fb7dc2c149cbfa83560",
+    "src/licenses/silero-vad.txt": "51c19c8be941a3fb00ccf58f0bf9053de9f7237a0b37327896eabad32dffe873"
+  }
+}

@@ -104,3 +104,11 @@ main:not(:has(.welcome))::before{content:"";display:block;height:1px;background:
 .qualityWords button{padding:6px 10px}
 .qualityWords del{color:#ad3341}.qualityWords ins{color:#0a7756}
 .audioQuestion{width:100%;min-width:0;display:grid;gap:10px}.audioQuestion input{width:100%}
+
+.kajian { min-width:0; border:1px solid currentColor; border-radius:16px; padding:1rem; margin:1rem 0; }
+.kajian legend { font-weight:700; padding:0 .5rem }
+.kajian input[type=number] { width:7.5rem }
+.kajian .row { flex-wrap:wrap; align-items:end; margin:.65rem 0 }
+.kajian details { padding:.65rem 0 }
+.kajian summary { cursor:pointer }
+.kajian input { max-width:100% }

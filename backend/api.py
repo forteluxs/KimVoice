@@ -16,7 +16,7 @@ from .openvoice_adapter import OpenVoice
 from .voiceswap import VoiceSwap
 from .separation import VocalSeparator
 from .workshop import Workshop
-from . import transcript_routes, transcript_sources, review_routes
+from . import tiny, verses, transcript_routes, transcript_sources, review_routes
 from .transcript_review import Review
 from .local_writer import LocalWriter
 from .diarization import WeSpeaker, cluster
@@ -65,7 +65,13 @@ def install(app, root, engine, version, providers=None):
     provider = OpenVoice(ROOT/"vendor/OpenVoice",directory("KIMVOICE_MODELS","models")/"openvoice-v2")
     workshop = Workshop(root,db,engine,separator,production.clip,VoiceSwap(provider,separator))
 
-    transcriber = Transcriber(root,engine,transcript_sources.youtube)
+    kajian_home = directory('KIMVOICE_MODELS','models')/'kajian'
+
+    def kajian(mode):
+        langs = {'mixed':['id','ar','en'],'murottal':['ar'],'tiny-id':['id']}[mode]
+        return tiny.Tiny(kajian_home,langs),verses.corpus(kajian_home)
+
+    transcriber = Transcriber(root,engine,transcript_sources.youtube,kajian)
 
     folder = directory("KIMVOICE_MODELS","models")/"transcripts"
     evaluation_models = folder.parent/"evaluation"
@@ -370,7 +376,7 @@ def install(app, root, engine, version, providers=None):
     api.include_router(cloning_routes.routes(root,queue,get))
     api.include_router(evaluation_routes.routes(queue,get))
     api.include_router(review_routes.routes(review,queue,get))
-    api.include_router(transcript_routes.routes(root,queue,get))
+    api.include_router(transcript_routes.routes(root,queue,get,kajian_home))
     api.include_router(tool_routes.routes(root,db,get,queue,weights,provider.available))
     api.include_router(studio_routes.routes(root,db,get,queue))
     app.include_router(api)

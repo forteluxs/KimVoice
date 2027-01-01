@@ -4,7 +4,7 @@ import type {Job,Translate} from './model'
 import type {Cue} from './Captions'
 
 import {Highlights,Reader} from './TranscriptReview'
-type Capabilities={max_bytes:number,max_seconds:number,youtube:boolean}
+type Capabilities={kajian:boolean,max_bytes:number,max_seconds:number,youtube:boolean}
 export function ShortSummary({t,cues,seek}:{t:Translate,cues:Cue[],seek:(c:Cue)=>void}){
   const [items,set]=useState<Cue[]>([])
   const [error,fail]=useState('')
@@ -22,6 +22,7 @@ export function Transcripts({t,jobs,target,states}:{t:Translate,jobs:Job[],targe
   const [file,pick]=useState<File>()
   const [url,link]=useState('')
   const [youtube,mode]=useState(false)
+  const [engine,choose]=useState('whisper')
   const [language,lang]=useState('auto')
   const [busy,lock]=useState(false)
   const [error,fail]=useState('')
@@ -31,19 +32,20 @@ export function Transcripts({t,jobs,target,states}:{t:Translate,jobs:Job[],targe
   useEffect(()=>{api<Capabilities>('transcripts').then(set).catch(()=>fail(t('Mulai ulang server KimVoice dan muat ulang.','Restart the KimVoice server and reload.')))},[])
   async function submit(){
     if(!config)return
+    const speech=engine==='whisper'?language:engine==='murottal'?'ar':engine==='tiny-id'?'id':'auto'
     fail('');lock(true)
     try{
-      if(youtube)select(await api<string>('transcripts/youtube',{url,language}))
+      if(youtube)select(await api<string>('transcripts/youtube',{url,language:speech,mode:engine}))
       else if(file){
         if(file.size>config.max_bytes)throw Error(t('Berkas melebihi batas.','File exceeds the limit.'))
         const data=new FormData()
         data.set('file',file)
-        select(await api<string>('transcripts/file?language='+language,data))
+        select(await api<string>('transcripts/file?language='+speech+'&mode='+engine,data))
       }
     }catch(e){fail(String(e))}finally{lock(false)}
   }
   return <div className="lab">
-    <header><div><small>Whisper · {t('Pemrosesan lokal','Local processing')}</small><h1>{t('Transkripsi','Transcription')}</h1></div></header>
+    <header><div><small>Whisper · Kajian Studio · {t('Pemrosesan lokal','Local processing')}</small><h1>{t('Transkripsi','Transcription')}</h1></div></header>
     <div className="labgrid">
       <aside className="panel">
         <div className="row">{[false,true].map(isURL=><button key={String(isURL)} className={youtube===isURL?'active':''}
@@ -56,8 +58,16 @@ export function Transcripts({t,jobs,target,states}:{t:Translate,jobs:Job[],targe
           {config&&!config.youtube&&<p role="alert">{t('Pasang yt-dlp lalu mulai ulang server.','Install yt-dlp and restart the server.')}</p>}
         </>}
         {config&&<small>{config.max_bytes/1024**3} GiB · {config.max_seconds/3600} {t('jam','hours')}</small>}
-        <label>{t('Bahasa ucapan','Speech language')}<select value={language} onChange={e=>lang(e.target.value)}>
-          <option value="auto">Auto</option><option value="id">Indonesia</option><option value="en">English</option></select></label>
+        <label>{t('Mesin transkripsi','Transcription engine')}<select value={engine} onChange={e=>choose(e.target.value)}>
+          <option value="whisper">Whisper</option>
+          <option disabled={!config?.kajian} value="tiny-id">TinyASR · Indonesia</option>
+          <option disabled={!config?.kajian} value="mixed">Kajian · ID / AR / EN</option>
+          <option disabled={!config?.kajian} value="murottal">Murottal · العربية</option>
+        </select></label>
+        {config&&!config.kajian&&<small>{t('Aktifkan Kajian dengan','Enable Kajian with')} <code>.venv/bin/python setup-kajian.py</code></small>}
+        {engine!=='whisper'&&<small>{t('TinyASR eksperimental · Periksa kata dan rujukan sebelum menerbitkan.','Experimental TinyASR · Verify words and references before publishing.')}</small>}
+        {engine==='whisper'&&<label>{t('Bahasa ucapan','Speech language')}<select value={language} onChange={e=>lang(e.target.value)}>
+          <option value="auto">Auto</option><option value="id">Indonesia</option><option value="en">English</option><option value="ar">العربية</option></select></label>}
         <button className="primary" disabled={busy||!config||(youtube?!url.trim()||!config.youtube:!file)} onClick={submit}>
           {busy?t('Menyiapkan…','Preparing…'):t('Transkripsikan','Transcribe')}</button>
         {error&&<p role="alert">{error}</p>}

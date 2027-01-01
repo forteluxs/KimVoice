@@ -1,3 +1,4 @@
+import {consumePassage} from '../kajian'
 import {MotionEffects,useEffects} from '../sfx/MotionEffects'
 import type {EffectCue} from '../sfx/plan'
 import {lrc} from './karaoke'
@@ -34,7 +35,7 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
   const film=useMemo(()=>({...design,brand:design.brand.trim()||'KimVoice',cues,duration,score}),[design,cues,score,duration])
   function patch(p:Partial<Design>){setDesign(d=>({...d,...p}));result(undefined)}
   function change(next:EffectCue[]){setCues(next);result(undefined)}
-  async function open(input:File|Selection){
+  async function open(input:File|Selection,passage?:EffectCue[]){
     warn('');busy(true)
     try{
       const data=await load(input)
@@ -42,6 +43,11 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
       player.current?.pause()
       write(data.lyrics)
       setSource(data);setSong(input instanceof File?'':input.job+(input.before?'-a':''))
+      if(passage){
+        patch({brand,mascot:false,style:'kajian',color:'#79e6bb'})
+        change(passage)
+        return
+      }
       patch({brand,mascot:/mendoan/i.test(brand)})
       change(storyboard(data.lyrics,brand,data.duration,data.score))
     }catch{
@@ -49,8 +55,10 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
     }finally{busy(false)}
   }
   useEffect(()=>{
+    const passage=consumePassage()
+    if(passage)void open(passage.file,passage.cues)
     const stored=consumeSelection()
-    if(stored)void open(stored)
+    if(!passage&&stored)void open(stored)
     return ()=>task.current?.abort()
   },[])
   async function exportVideo(){
@@ -67,7 +75,7 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
       if(!controller.signal.aborted)warn(t('Ekspor gagal. Gunakan Chrome lokal dengan encoder H.264 dan coba lagi.','Export failed. Use local Chrome with H.264 encoding and retry.'))
     }finally{report(undefined);task.current=null}
   }
-  const styles: [Style,string][]=[['ad',t('Iklan','Ad')],['comic','Motion comic'],['lyrics',t('Lirik','Lyrics')],['explain','Explainer']]
+  const styles: [Style,string][]=[['ad',t('Iklan','Ad')],['comic','Motion comic'],['lyrics',t('Lirik','Lyrics')],['explain','Explainer'],['kajian','Kajian']]
   return <section className="mv">
     <div className="mvBar"><h1>Motion Studio</h1>
       <div className="row">
@@ -100,7 +108,7 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
         <label>{t('Merek','Brand')}<input maxLength={42} value={design.brand} onChange={e=>patch({brand:e.target.value})}/></label>
         <label>{t('Warna','Color')}<input type="color" value={design.color} onChange={e=>patch({color:e.target.value})}/></label>
         </div>
-        <label>Logo · PNG / JPG / WebP
+        {design.style!=='kajian'&&<><label>Logo · PNG / JPG / WebP
         <input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{
           const f=e.target.files?.[0];e.target.value=''
           if(!f)return
@@ -110,12 +118,12 @@ export default function Studio({jobs,t}:{jobs:Job[],t:Translate}){
         {design.logo?<button onClick={()=>patch({logo:undefined})}>{t('Lepas logo','Remove logo')}</button>:
         <label className="check"><input type="checkbox" checked={design.mascot} onChange={e=>patch({mascot:e.target.checked})}/>{t('Maskot mendoan','Mendoan mascot')}</label>}
         <label className="check"><input type="checkbox" checked={!!design.karaoke} onChange={e=>patch({karaoke:e.target.checked})}/>Karaoke · {t('Sorot per baris','Line highlighting')}</label>
-        <label className="check"><input type="checkbox" disabled={design.karaoke} checked={design.captions||!!design.karaoke} onChange={e=>patch({captions:e.target.checked})}/>Subtitle</label>
+        <label className="check"><input type="checkbox" disabled={design.karaoke} checked={design.captions||!!design.karaoke} onChange={e=>patch({captions:e.target.checked})}/>Subtitle</label></>}
       </fieldset>
       <Preview player={player} file={soundtrack?.file} film={film} t={t}/>
       <fieldset disabled={!source||loading||progress!==undefined}>
         <div className="mvBar"><h2>03 · Storyboard</h2>{source&&<small>≈ {Math.round(60/score.period)} BPM</small>}</div>
-        <small>{t('Estimasi per baris. Sesuaikan detik mulai dengan vokal.','Estimated per line. Adjust start times to the vocals.')}</small>
+        <small>{design.style==='kajian'?t('Periksa waktu setiap kata sebelum ekspor.','Check each word time before export.'):t('Estimasi per baris. Sesuaikan detik mulai dengan vokal.','Estimated per line. Adjust start times to the vocals.')}</small>
         {source&&<a href={'data:text/plain;charset=utf-8,'+encodeURIComponent(lrc(cues))} download={film.brand+'.lrc'}>{t('Unduh lirik','Download lyrics')} · LRC ↓</a>}
         <details>
           <summary>{t('Tempel lirik','Paste lyrics')}</summary>

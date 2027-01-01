@@ -4,8 +4,9 @@ import {api,root,media} from './api'
 import type {Cue} from './Captions'
 import type {Job,Translate} from './model'
 
-type Line=Cue & {speaker?:string}
-type Edition={revision:number,source:string,cues:Line[],summary:Cue[],chapters:Cue[],highlights:Cue[]}
+import {Kajian} from './Kajian'
+import type {TimedLine as Line,Hit} from './kajian'
+type Edition={verses?:Hit[],revision:number,source:string,cues:Line[],summary:Cue[],chapters:Cue[],highlights:Cue[]}
 type Output={sources?:Cue[],question?:string,voice?:string,text?:string,translations?:string[],labels?:number[]}
 type Props={id:string,t:Translate,jobs:Job[],states:Record<string,string>}
 type Edits=Record<number,Line>
@@ -79,6 +80,26 @@ export function Reader({id,t,jobs,states}:Props){
     window.addEventListener('beforeunload',warn)
     return ()=>window.removeEventListener('beforeunload',warn)
   },[dirty])
+  useEffect(()=>{
+    if(!doc?.verses)return
+    // Native timeupdate can be slower than a single word.
+    const audio=player.current
+    let frame=0
+    function check(){
+      if(!audio||audio.paused||stop.current===undefined)return
+      if(audio.currentTime*1000>=stop.current){
+        audio.pause();stop.current=undefined
+      }else frame=requestAnimationFrame(check)
+    }
+    function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(check)}
+    audio?.addEventListener('playing',schedule)
+    audio?.addEventListener('seeked',schedule)
+    return ()=>{
+      cancelAnimationFrame(frame)
+      audio?.removeEventListener('playing',schedule)
+      audio?.removeEventListener('seeked',schedule)
+    }
+  },[doc])
   function seek(c:Cue,end?:number){
     const audio=player.current
     if(!audio)return
@@ -101,7 +122,7 @@ export function Reader({id,t,jobs,states}:Props){
   const size=60
   const views={summary:t('Ringkasan','Summary'),chapters:t('Bab otomatis','Chapters'),highlights:t('Sorotan','Highlights')}
   const save=()=>run(async()=>{
-    const lines=cues.map((c,i)=>{const row=edits[i]||c;return {text:row.text,speaker:row.speaker||''}})
+    const lines=cues.map((c,i)=>{const row=edits[i]||c;return {text:row.text,speaker:row.speaker||'',timing:row.timing}})
     await api(route,{revision,lines},'PUT')
     const fresh=await api<Edition>(route)
     update({});show(fresh);edit(false);select('');turn(0);search('')
@@ -113,6 +134,12 @@ export function Reader({id,t,jobs,states}:Props){
       }
     }}/>
     {error&&<p role="alert">{error}</p>}
+    {doc.verses&&<>
+      <Kajian id={id} t={t} lines={cues.map((c,i)=>edits[i]||c)} hits={doc.verses} seek={seek}
+        change={patch=>{update({...edits,...patch});edit(true)}} busy={busy}/>
+      {dirty&&<div className="row"><button disabled={busy} className="primary" onClick={save}>{t('Simpan','Save')}</button>
+        <button disabled={busy} onClick={()=>{update({});edit(false)}}>{t('Batal edit','Discard edits')}</button></div>}
+    </>}
     <div className="row">{Object.entries(views).map(([name,label])=>
       <button key={name} aria-pressed={name===view} className={name===view?'active':''} onClick={()=>tab(name as keyof typeof views)}>{label}</button>)}</div>
     <Highlights t={t} items={doc[view]} seek={seek} title={views[view]}/>

@@ -129,7 +129,8 @@ def summarize(cues):
 
 
 class Transcriber:
-    def __init__(self, root, engine: Recognizer, download):
+    def __init__(self, root, engine: Recognizer, download, kajian=None):
+        self.kajian = kajian
         self.root, self.engine, self.download = root, engine, download
 
     def run(self, payload, tick):
@@ -140,5 +141,45 @@ class Transcriber:
             self.download(payload["video"],source,lambda:tick(0,1))
         checkpoint = self.root/"transcript-progress"/key
         checkpoint.mkdir(parents=True,exist_ok=True)
+        mode = payload.get('mode','whisper')
+        if mode!='whisper':
+            worker,catalog = self.kajian(mode)
+            with worker:
+                return word_transcript(source,worker,catalog,checkpoint,mode,tick)
         sheet = recognize(source,self.engine,payload["language"],tick,long=True,checkpoint=checkpoint)
         return dict(**sheet.model_dump(),summary=summarize(sheet.cues))
+
+
+def word_transcript(source, worker, catalog, checkpoint, mode, tick):
+    import json
+    from .kajian import groups, merge
+
+    words = []
+    with sf.SoundFile(source) as stream:
+        total = (len(stream)-1)//(25*stream.samplerate)+1
+        for i,(start,end) in enumerate(ranges(stream,True)):
+            tick(i,total)
+            saved = checkpoint/f'{mode}-v1-{start}-{end}.json'
+            if saved.exists():
+                words.extend(json.loads(saved.read_text()))
+                continue
+            stream.seek(start)
+            samples = stream.read(end-start,dtype='float32')
+            tracks = worker.listen(samples,lambda:tick(i,total)) if np.max(np.abs(samples))>=.001 else {}
+            a,b = (round(n*1000/stream.samplerate) for n in (start,end))
+            block = merge(tracks,a,b-a)
+            tmp = saved.with_suffix('.tmp')
+            tmp.write_text(json.dumps(block,ensure_ascii=False))
+            tmp.replace(saved)
+            words.extend(block)
+        tick(total,total)
+    if not words:
+        raise ValueError('Ucapan tidak ditemukan / No speech detected')
+    hits = list(catalog.detect(words))
+    # Preserve verse boundaries even across ASR blocks.
+    cuts = sorted({0,len(words),*(i for h in hits for i in (h['first'],h['first']+h['count']))})
+    rows = [g for a,b in zip(cuts,cuts[1:]) for g in groups(words[a:b])]
+    sheet = Transcript(cues=[dict(start=g[0]['start'],end=g[-1]['end'],text=' '.join(w['text'] for w in g))
+                             for g in rows])
+    return dict(**sheet.model_dump(),summary=summarize(sheet.cues),words=words,
+                counts=[len(g) for g in rows],verses=hits)
